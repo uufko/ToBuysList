@@ -1,7 +1,8 @@
 import {createSlice, nanoid} from '@reduxjs/toolkit';
 import {guessCategory} from '../logic/categories';
+import {TRIP_SECTIONS} from '../logic/kinds';
 import {parseEntry} from '../logic/quantity';
-import {keyOf} from '../logic/text';
+import {keyOf, sentence} from '../logic/text';
 
 export const HISTORY_LIMIT = 100;
 export const COLORS = ['tomato', 'eggplant', 'leaf', 'citrus', 'sea', 'berry'];
@@ -10,9 +11,11 @@ const newId = () => nanoid(8);
 export const initialState = {
   hydrated: false,
   themeMode: 'system',
-  lists: [], // {id, name, color, items: [{id, name, qty, unit, price, category, done}]}
+  // {id, name, color, kind, sections: [{id, name}], items}
+  // madde: {id, name, qty, unit, price, category, done, note, due, sectionId}
+  lists: [],
   catalog: [], // {name, count, lastAt, category, unit, price}
-  history: [], // {id, listId, name, color, finishedAt, items}
+  history: [], // liste alanları + {listId, finishedAt}
 };
 
 const findList = (state, id) => state.lists.find(list => list.id === id);
@@ -22,6 +25,8 @@ const findProduct = (state, name) => {
   const key = keyOf(name);
   return state.catalog.find(product => keyOf(product.name) === key);
 };
+// Türlere özgü alanlar her maddede bulunur; tür değişince bilgi kaybolmaz.
+export const BLANK = {note: '', due: null, sectionId: null};
 const fresh = items => items.map(item => ({...item, id: newId(), done: false}));
 
 const slice = createSlice({
@@ -39,6 +44,41 @@ const slice = createSlice({
       const list = findList(state, id);
       if (list) {
         Object.assign(list, changes);
+        if (list.kind === 'trip' && !list.sections.length) {
+          list.sections = TRIP_SECTIONS;
+        }
+      }
+    },
+    // Listelerim ekranındaki büyük kart ilk listedir.
+    moveToTop(state, {payload}) {
+      const list = findList(state, payload);
+      if (list) {
+        state.lists = [list, ...state.lists.filter(x => x !== list)];
+      }
+    },
+    addSection: {
+      prepare: (listId, name) => ({payload: {listId, name, id: newId()}}),
+      reducer(state, {payload: {listId, id, name}}) {
+        findList(state, listId)?.sections.push({id, name});
+      },
+    },
+    renameSection(state, {payload: {listId, id, name}}) {
+      const section = findList(state, listId)?.sections.find(x => x.id === id);
+      if (section) {
+        section.name = name;
+      }
+    },
+    // Maddeler sectionId'yi korur; bölüm geri alınınca yerlerine dönerler.
+    removeSection(state, {payload: {listId, id}}) {
+      const list = findList(state, listId);
+      if (list) {
+        list.sections = list.sections.filter(x => x.id !== id);
+      }
+    },
+    restoreSection(state, {payload: {listId, section, index}}) {
+      const list = findList(state, listId);
+      if (list && !list.sections.some(x => x.id === section.id)) {
+        list.sections.splice(index, 0, section);
       }
     },
     removeList(state, {payload}) {
@@ -50,16 +90,39 @@ const slice = createSlice({
       }
     },
     addItems: {
-      prepare: (listId, text, now = Date.now()) => ({
+      prepare: (listId, text, now = Date.now(), sectionId = null) => ({
         payload: {
           listId,
           now,
+          sectionId,
+          // Miktar yalnızca alışverişte ayrılır: "3 film izle" olduğu gibi kalır.
+          lines: text
+            .split('\n')
+            .map(sentence)
+            .filter(Boolean)
+            .map(name => ({name, id: newId()})),
           entries: parseEntry(text).map(entry => ({...entry, id: newId()})),
         },
       }),
-      reducer(state, {payload: {listId, entries, now}}) {
+      reducer(state, {payload: {listId, entries, lines, sectionId, now}}) {
         const list = findList(state, listId);
         if (!list) {
+          return;
+        }
+        if (list.kind !== 'shopping') {
+          lines.forEach(({id, name}) =>
+            list.items.push({
+              ...BLANK,
+              id,
+              name,
+              qty: 1,
+              unit: 'adet',
+              price: null,
+              category: 'other',
+              done: false,
+              sectionId,
+            }),
+          );
           return;
         }
         entries.forEach(({id, name, qty, unit}) => {
@@ -90,6 +153,7 @@ const slice = createSlice({
             same.qty = amount;
           } else {
             list.items.push({
+              ...BLANK,
               id,
               name: product.name,
               qty: amount,
@@ -115,6 +179,10 @@ const slice = createSlice({
         return;
       }
       Object.assign(current, item);
+      // Diğer türlerin maddeleri alışveriş kataloğuna girmez.
+      if (findList(state, listId).kind !== 'shopping') {
+        return;
+      }
       let product = findProduct(state, item.name);
       if (!product) {
         product = {name: item.name, count: 1, lastAt: 0};
@@ -136,6 +204,21 @@ const slice = createSlice({
         list.items.splice(index, 0, item);
       }
     },
+    removeDone(state, {payload}) {
+      const list = findList(state, payload);
+      if (list) {
+        list.items = list.items.filter(item => !item.done);
+      }
+    },
+    // rows: [{item, index}], silinmeden önceki sırayla
+    restoreItems(state, {payload: {listId, rows}}) {
+      const list = findList(state, listId);
+      rows.forEach(({item, index}) => {
+        if (list && !list.items.some(x => x.id === item.id)) {
+          list.items.splice(index, 0, item);
+        }
+      });
+    },
     uncheckAll(state, {payload}) {
       findList(state, payload)?.items.forEach(item => {
         item.done = false;
@@ -149,7 +232,7 @@ const slice = createSlice({
       reducer(state, {payload: {listId, id, now}}) {
         const list = findList(state, listId);
         const bought = list?.items.filter(item => item.done) ?? [];
-        if (!bought.length) {
+        if (!bought.length || list.kind !== 'shopping') {
           return;
         }
         state.history.unshift({
@@ -157,6 +240,8 @@ const slice = createSlice({
           listId,
           name: list.name,
           color: list.color,
+          kind: 'shopping',
+          sections: [],
           finishedAt: now,
           items: bought,
         });
@@ -195,15 +280,23 @@ const slice = createSlice({
 export const actions = slice.actions;
 export default slice;
 
-export const newList = (name, color, items = []) => ({
+export const newList = (
+  name,
+  color,
+  items = [],
+  {kind = 'shopping', sections = []} = {},
+) => ({
   id: newId(),
   name,
   color,
+  kind,
+  sections: kind === 'trip' && !sections.length ? TRIP_SECTIONS : sections,
   items: fresh(items),
 });
 
 // Yeni liste, açık listelerde en az kullanılan rengi alır.
 export const nextColor = lists =>
-  COLORS.map(color => [color, lists.filter(l => l.color === color).length]).sort(
-    (a, b) => a[1] - b[1],
-  )[0][0];
+  COLORS.map(color => [
+    color,
+    lists.filter(l => l.color === color).length,
+  ]).sort((a, b) => a[1] - b[1])[0][0];

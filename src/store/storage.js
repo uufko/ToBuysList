@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {guessCategory, isCategory} from '../logic/categories';
+import {isDay} from '../logic/dates';
+import {isKind} from '../logic/kinds';
 import {UNITS} from '../logic/quantity';
 import {keyOf, lowerTr, sentence, tidy, upperTr} from '../logic/text';
-import {COLORS, initialState} from './slice';
+import {BLANK, COLORS, initialState} from './slice';
 
 const KEY = 'alisveris.v2';
 // 1.x anahtarları okunur ama silinmez; taşıma yarıda kalırsa veri yerindedir.
@@ -39,6 +41,9 @@ const readItems = value =>
         price: positive(item.price, null),
         category: isCategory(item.category) ? item.category : 'other',
         done: item.done === true,
+        note: text(item.note),
+        due: isDay(item.due) ? item.due : null,
+        sectionId: text(item.sectionId) || null,
       })),
     item => item.id,
   );
@@ -47,6 +52,14 @@ const readList = value => ({
   id: value.id,
   name: text(value.name) || 'Alışveriş',
   color: COLORS.includes(value.color) ? value.color : COLORS[0],
+  // Türü olmayan kayıtlar genel listeden önceki sürümlerindir.
+  kind: isKind(value.kind) ? value.kind : 'shopping',
+  sections: uniqueBy(
+    list(value.sections)
+      .filter(x => text(x?.id) && text(x?.name))
+      .map(x => ({id: x.id, name: text(x.name)})),
+    x => x.id,
+  ),
   items: readItems(value.items),
 });
 
@@ -103,6 +116,7 @@ export const migrateV1 = stored => {
         price: null,
         category: guessCategory(oldName(name)),
         done: false,
+        ...BLANK,
       }))
       .filter(item => item.name),
     item => keyOf(item.name),
@@ -130,7 +144,16 @@ export const migrateV1 = stored => {
     themeMode: {false: 'dark', true: 'light'}[stored.theme] ?? 'system',
     lists:
       items.length || catalog.length
-        ? [{id: 'old', name: 'Alınacaklar', color: COLORS[0], items}]
+        ? [
+            {
+              id: 'old',
+              name: 'Alınacaklar',
+              color: COLORS[0],
+              kind: 'shopping',
+              sections: [],
+              items,
+            },
+          ]
         : [],
     catalog,
   };

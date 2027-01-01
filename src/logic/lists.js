@@ -1,4 +1,6 @@
 import {CATEGORIES, categoryLabel} from './categories';
+import {formatDue, todayKey} from './dates';
+import {hasDue} from './kinds';
 import {formatMoney, formatQty, sumItems} from './quantity';
 import {compareTr, fold, keyOf} from './text';
 
@@ -27,6 +29,66 @@ export const groupItems = (items, query = '') => {
       data: open.filter(item => item.category === key),
     })).filter(section => section.data.length > 0),
     done: shown.filter(item => item.done),
+  };
+};
+
+// Tarihe göre, tarihsizler sonda; eşitlerde ekleme sırası korunur.
+const byDue = items =>
+  [...items].sort((a, b) =>
+    a.due === b.due ? 0 : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : 1,
+  );
+
+// Listenin türüne göre bölümler. title null ise başlık yazılmaz.
+export const groupList = (list, query = '') => {
+  if (list.kind === 'shopping') {
+    return groupItems(list.items, query);
+  }
+  const text = fold(query.trim());
+  const shown = list.items.filter(item =>
+    fold(`${item.name} ${item.note}`).includes(text),
+  );
+  const open = shown.filter(item => !item.done);
+  const done = shown.filter(item => item.done);
+  if (list.kind === 'todo') {
+    return {
+      sections: open.length
+        ? [{key: 'open', title: null, data: byDue(open)}]
+        : [],
+      done,
+    };
+  }
+  // Silinmiş bölüme bağlı madde bölümsüz görünür.
+  const ids = new Set(list.sections.map(section => section.id));
+  const loose = open.filter(item => !ids.has(item.sectionId));
+  return {
+    sections: [
+      ...(loose.length ? [{key: 'open', title: null, data: loose}] : []),
+      ...list.sections
+        .map(({id, name}) => ({
+          key: `s-${id}`,
+          title: name,
+          data: open.filter(item => item.sectionId === id),
+        }))
+        .filter(section => section.data.length || !text),
+    ],
+    done,
+  };
+};
+export const openItems = list =>
+  groupList(list).sections.flatMap(section => section.data);
+
+// Satırda görünen bilgi: kısa olan sağda, uzun not adın altında.
+export const detailOf = (item, kind, today) => {
+  if (kind === 'shopping') {
+    const amount = formatQty(item.qty, item.unit).replace(' adet', '');
+    return {right: amount, below: '', late: false};
+  }
+  const due = hasDue(kind) && item.due ? formatDue(item.due, today) : '';
+  const right = due || (item.note.length <= 12 ? item.note : '');
+  return {
+    right,
+    below: item.note !== right ? item.note : '',
+    late: !!due && !item.done && item.due < today,
   };
 };
 
@@ -67,7 +129,36 @@ export const suggest = (catalog, items, query, limit = 12) => {
   return [...starts, ...inside].slice(0, limit);
 };
 
-export const shareText = list => {
+const sharePlain = (list, today) => {
+  const {sections, done} = groupList(list);
+  const line = mark => item => {
+    const extra = [
+      hasDue(list.kind) && item.due && formatDue(item.due, today),
+      item.note,
+    ].filter(Boolean);
+    return `${mark} ${item.name}${
+      extra.length ? ` (${extra.join(', ')})` : ''
+    }`;
+  };
+  return [
+    list.name,
+    ...sections
+      .filter(section => section.data.length)
+      .map(({title, data}) =>
+        ['', title, ...data.map(line('▢'))]
+          .filter(row => row !== null)
+          .join('\n'),
+      ),
+    done.length > 0 && ['', 'Tamamlananlar', ...done.map(line('✓'))].join('\n'),
+  ]
+    .filter(Boolean)
+    .join('\n');
+};
+
+export const shareText = (list, today = todayKey()) => {
+  if (list.kind && list.kind !== 'shopping') {
+    return sharePlain(list, today);
+  }
   const {sections, done} = groupItems(list.items);
   const line = mark => item =>
     `${mark} ${item.name}${
