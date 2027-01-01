@@ -53,9 +53,6 @@
 	<false/>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Poppins-SemiBold.ttf</string>
-		<string>NewAmsterdam.ttf</string>
-		<string>Quicksand.ttf</string>
 		<string>IndieFlower-Regular.ttf</string>
 	</array>
 </dict>
