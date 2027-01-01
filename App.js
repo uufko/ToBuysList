@@ -1,53 +1,76 @@
 import React, {useEffect, useState} from 'react';
-import {StyleSheet, Text, ToastAndroid, View} from 'react-native';
+import {
+  StatusBar,
+  StyleSheet,
+  ToastAndroid,
+  useColorScheme,
+  View,
+} from 'react-native';
 import {Provider, useSelector} from 'react-redux';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {connectStorage, createStore} from './src/redux/store';
-import ToBuyList from './src/screens/ToBuyList';
+import {connectStorage, createStore} from './src/store';
+import {resolveTheme, ThemeContext} from './src/ui/theme';
+import {Empty} from './src/ui/kit';
+import Main from './src/screens/Main';
 
 const onSaveError = () =>
-  ToastAndroid.show('Liste kaydedilemedi', ToastAndroid.LONG);
+  ToastAndroid.show('Değişiklikler kaydedilemedi', ToastAndroid.LONG);
 
-const Content = ({failed}) => {
-  const hydrated = useSelector(state => state.list.hydrated);
-  if (hydrated) {
-    return <ToBuyList />;
-  }
+const Content = ({failed, retry}) => {
+  const {hydrated, themeMode} = useSelector(state => state.shop);
+  const theme = resolveTheme(themeMode, useColorScheme());
+  const [route, setRoute] = useState('home');
+  // Liste ekranının başlığı her temada koyu renklidir.
+  const lightBar = theme.dark || route === 'list';
   return (
-    <View style={styles.center}>
-      {failed && (
-        <Text style={styles.error}>
-          Kayıtlı liste okunamadı. Uygulamayı kapatıp yeniden aç.
-        </Text>
+    <ThemeContext.Provider value={theme}>
+      <StatusBar barStyle={lightBar ? 'light-content' : 'dark-content'} />
+      {hydrated ? (
+        <Main onRoute={setRoute} />
+      ) : (
+        <View style={[styles.center, {backgroundColor: theme.bg}]}>
+          {failed && (
+            <Empty
+              icon="close"
+              title="Listelerin okunamadı"
+              text="Kayıtlarına dokunulmadı."
+              action="Yeniden dene"
+              onAction={retry}
+            />
+          )}
+        </View>
       )}
-    </View>
+    </ThemeContext.Provider>
   );
 };
 
 const App = () => {
   const [store] = useState(createStore);
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const connection = connectStorage(store, onSaveError);
-    connection.catch(() => setFailed(true));
+    connection.then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
     return () => {
       connection.then(disconnect => disconnect()).catch(() => {});
     };
-  }, [store]);
+  }, [store, attempt]);
 
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <Content failed={failed} />
+        <Content failed={failed} retry={() => setAttempt(n => n + 1)} />
       </SafeAreaProvider>
     </Provider>
   );
 };
 
 const styles = StyleSheet.create({
-  center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  error: {fontSize: 16, textAlign: 'center', margin: 24, color: '#b3261e'},
+  center: {flex: 1, justifyContent: 'center'},
 });
 
 export default App;
