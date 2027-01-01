@@ -14,3 +14,9 @@
 ## Veri güvenliği
 
 Veri toplanmaz ve paylaşılmaz. Yayın sürümünde internet izni yoktur. Android yedeklemesi açıksa listeler kullanıcının kendi Google hesabına yedeklenir.
+
+## Play Console durumu (1 Ocak 2027)
+
+- Uygulama 7 Nisan 2026'da **geçersiz gizlilik politikası** nedeniyle kaldırılmış. `docs/gizlilik.md` çalışan, herkese açık bir adreste yayımlanıp Play Console'a girilmeden yeniden gönderme.
+- Hedef API 36 ve 16 KB bellek sayfası desteği zorunlu: 2.0.0 ikisini de karşılıyor.
+- Hesap genelinde: satıcı statüsü Şubat 2027'ye kadar beyan edilmeli, yoksa uygulamalar kaldırılır.
