@@ -69,3 +69,6 @@ yarn-error.log
 *.keystore
 *.jks
 !debug.keystore
+
+# Kotlin derleme verisi
+.kotlin/
