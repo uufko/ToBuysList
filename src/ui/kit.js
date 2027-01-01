@@ -14,7 +14,7 @@ import {
 import Svg, {Path} from 'react-native-svg';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ICONS} from './iconPaths';
-import {DISPLAY, useTheme} from './theme';
+import {useTheme} from './theme';
 
 let reduceMotion = false;
 AccessibilityInfo.isReduceMotionEnabled()
@@ -56,26 +56,36 @@ export const Txt = ({kind = 'body', color, style, ...props}) => {
   );
 };
 
-// İçerik değişince hafifçe belirir.
-export const Appear = ({children, style, from = 10}) => {
-  const [value] = useState(() => new Animated.Value(0));
+// Ekran değişimini yumuşatır; yerinden oynatmaz.
+export const Appear = ({children, style}) => {
+  const [opacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    const animation = animate(value, 1, 220);
+    const animation = animate(opacity, 1, 140);
     animation.start();
     return () => animation.stop();
-  }, [value]);
-  const translateY = value.interpolate({
-    inputRange: [0, 1],
-    outputRange: [from, 0],
-  });
-  return (
-    <Animated.View style={[style, {opacity: value, transform: [{translateY}]}]}>
-      {children}
-    </Animated.View>
-  );
+  }, [opacity]);
+  return <Animated.View style={[style, {opacity}]}>{children}</Animated.View>;
 };
 
-export const IconButton = ({name, label, onPress, color, selected}) => {
+export const Header = ({title, left, children}) => (
+  <View style={[styles.header, !left && styles.headerStart]}>
+    {left}
+    <Txt kind="title" numberOfLines={1} style={styles.fill}>
+      {title}
+    </Txt>
+    {children}
+  </View>
+);
+
+export const IconButton = ({
+  name,
+  label,
+  onPress,
+  color,
+  size,
+  selected,
+  style,
+}) => {
   const theme = useTheme();
   return (
     <Pressable
@@ -84,64 +94,103 @@ export const IconButton = ({name, label, onPress, color, selected}) => {
       accessibilityState={selected === undefined ? undefined : {selected}}
       onPress={onPress}
       android_ripple={{color: theme.line, borderless: true, radius: 24}}
-      style={styles.iconButton}>
-      <Icon name={name} color={color} />
+      style={[styles.iconButton, style]}>
+      <Icon name={name} size={size} color={color} />
     </Pressable>
   );
 };
 
+// quiet: zeminsiz metin düğmesi. dimmed: basılabilir ama henüz eksik bilgi var.
 export const Button = ({label, icon, onPress, quiet, dimmed, style}) => {
   const theme = useTheme();
-  const [scale] = useState(() => new Animated.Value(1));
-  const color = quiet ? theme.ink : dimmed ? theme.onTint : theme.onAccent;
-  const fill = quiet ? 'transparent' : dimmed ? theme.tint : theme.accent;
+  const color = quiet ? theme.accent : dimmed ? theme.muted : theme.onAccent;
+  const backgroundColor = quiet
+    ? 'transparent'
+    : dimmed
+    ? theme.surface
+    : theme.accent;
   return (
-    <Animated.View
-      style={[
-        styles.button,
-        {
-          backgroundColor: fill,
-          borderColor: quiet ? theme.line : fill,
-          transform: [{scale}],
-        },
-        style,
-      ]}>
+    <View style={[styles.button, {backgroundColor}, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
-        onPressIn={() => animate(scale, 0.97, 80).start()}
-        onPressOut={() => animate(scale, 1, 120).start()}
-        android_ripple={{color: 'rgba(0,0,0,0.12)'}}
+        android_ripple={{color: quiet ? theme.line : 'rgba(0,0,0,0.12)'}}
         style={styles.buttonInner}>
-        {icon && <Icon name={icon} size={22} color={color} />}
+        {icon && <Icon name={icon} size={20} color={color} />}
         <Text style={[styles.buttonText, {color}]}>{label}</Text>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 };
 
-export const Chip = ({label, selected, onPress, icon, style, lines = 1}) => {
+export const Chip = ({label, selected, onPress, icon, style}) => {
   const theme = useTheme();
-  const color = selected ? theme.onTint : theme.ink;
+  const color = selected ? theme.accent : theme.ink;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{selected: !!selected}}
       accessibilityLabel={label}
       onPress={onPress}
+      hitSlop={{top: 6, bottom: 6}}
       style={[
         styles.chip,
-        {
-          backgroundColor: selected ? theme.tint : theme.card,
-          borderColor: selected ? theme.accent : theme.line,
-        },
+        {backgroundColor: selected ? theme.tint : theme.surface},
         style,
       ]}>
-      {icon && <Icon name={icon} size={18} color={color} />}
-      <Text numberOfLines={lines} style={[styles.chipText, {color}]}>
+      {icon && <Icon name={icon} size={16} color={color} />}
+      <Text numberOfLines={1} style={[styles.chipText, {color}]}>
         {label}
       </Text>
+    </Pressable>
+  );
+};
+
+export const Segmented = ({options, value, onChange}) => {
+  const theme = useTheme();
+  return (
+    <View style={[styles.segments, {backgroundColor: theme.surface}]}>
+      {options.map(([key, label]) => {
+        const selected = key === value;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="radio"
+            accessibilityState={{checked: selected}}
+            accessibilityLabel={label}
+            onPress={() => onChange(key)}
+            style={[
+              styles.segment,
+              selected && {backgroundColor: theme.raised},
+            ]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.chipText,
+                {color: selected ? theme.ink : theme.muted},
+              ]}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
+
+// Sayfa içi işlem satırı (paylaş, çoğalt, favori…).
+export const ActionRow = ({icon, label, onPress, color}) => {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      android_ripple={{color: theme.line}}
+      onPress={onPress}
+      style={styles.action}>
+      <Icon name={icon} size={22} color={color ?? theme.muted} />
+      <Txt style={styles.fill}>{label}</Txt>
     </Pressable>
   );
 };
@@ -160,8 +209,8 @@ export const Field = React.forwardRef(({style, ...props}, ref) => {
         styles.field,
         {
           color: theme.ink,
-          backgroundColor: theme.field,
-          borderColor: focused ? theme.ink : theme.line,
+          backgroundColor: theme.surface,
+          borderColor: focused ? theme.accent : theme.surface,
         },
         style,
       ]}
@@ -197,7 +246,7 @@ export const Sheet = ({title, onClose, children, footer, scroll = true}) => {
           style={[
             styles.sheet,
             !scroll && styles.fill,
-            {backgroundColor: theme.card, paddingBottom: insets.bottom + 12},
+            {backgroundColor: theme.sheet, paddingBottom: insets.bottom + 12},
           ]}>
           <View style={styles.sheetHead}>
             <Txt kind="heading" style={styles.fill}>
@@ -226,9 +275,7 @@ export const Empty = ({icon, title, text, action, onAction}) => {
   const theme = useTheme();
   return (
     <Appear style={styles.empty}>
-      <View style={[styles.emptyIcon, {backgroundColor: theme.tint}]}>
-        <Icon name={icon} size={32} color={theme.onTint} />
-      </View>
+      <Icon name={icon} size={32} color={theme.muted} />
       <Txt kind="heading" style={styles.center}>
         {title}
       </Txt>
@@ -262,7 +309,6 @@ export const Snackbar = ({snack, onHide}) => {
   return (
     <Appear
       key={snack.id}
-      from={24}
       style={[styles.snack, {backgroundColor: theme.snack}]}>
       <Text style={[styles.snackText, {color: theme.onSnack}]}>
         {snack.text}
@@ -285,56 +331,82 @@ export const Snackbar = ({snack, onHide}) => {
 };
 
 const styles = StyleSheet.create({
-  title: {fontFamily: DISPLAY, fontSize: 36, lineHeight: 48},
-  heading: {fontFamily: DISPLAY, fontSize: 25, lineHeight: 34},
-  strong: {fontSize: 16, fontWeight: '600', lineHeight: 22},
+  title: {fontSize: 22, fontWeight: '700', lineHeight: 28},
+  heading: {fontSize: 18, fontWeight: '600', lineHeight: 24},
+  strong: {fontSize: 17, fontWeight: '500', lineHeight: 23},
   body: {fontSize: 16, lineHeight: 23},
-  label: {fontSize: 14, fontWeight: '600', lineHeight: 20},
+  label: {fontSize: 14, fontWeight: '500', lineHeight: 20},
   small: {fontSize: 14, lineHeight: 20},
+  header: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    height: 56,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerStart: {paddingLeft: 20},
   iconButton: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  button: {borderRadius: 28, borderWidth: 1.5, overflow: 'hidden'},
+  button: {borderRadius: 12, overflow: 'hidden'},
   buttonInner: {
-    minHeight: 54,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: {fontSize: 17, fontWeight: '700', flexShrink: 1},
+  buttonText: {fontSize: 16, fontWeight: '600', flexShrink: 1},
   chip: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     gap: 6,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
   },
   chipText: {fontSize: 15, lineHeight: 20, flexShrink: 1},
+  segments: {flexDirection: 'row', borderRadius: 10, padding: 3},
+  segment: {
+    flex: 1,
+    minHeight: 42,
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  action: {
+    minHeight: 52,
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    gap: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   field: {
-    minHeight: 54,
+    minHeight: 50,
     borderRadius: 10,
     borderWidth: 1.5,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 17,
+    paddingVertical: 10,
+    fontSize: 16,
   },
   sheetRoot: {flex: 1, justifyContent: 'flex-end', alignItems: 'center'},
   sheet: {
     width: '100%',
     maxWidth: 640,
     flexShrink: 1,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: 12,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: 8,
   },
   sheetHead: {
     flexDirection: 'row',
@@ -342,18 +414,16 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     paddingRight: 8,
   },
-  sheetBody: {paddingHorizontal: 20, paddingVertical: 8, gap: 14},
-  sheetFoot: {paddingHorizontal: 20, paddingTop: 8, flexDirection: 'row', gap: 10},
+  sheetBody: {paddingHorizontal: 20, paddingVertical: 8, gap: 12},
+  sheetFoot: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    flexDirection: 'row',
+    gap: 8,
+  },
   fill: {flex: 1},
   shrink: {flexShrink: 1},
-  empty: {padding: 24, gap: 12, alignItems: 'center'},
-  emptyIcon: {
-    width: 68,
-    height: 68,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  empty: {padding: 32, paddingTop: 72, gap: 8, alignItems: 'center'},
   center: {textAlign: 'center'},
   snack: {
     position: 'absolute',
@@ -361,14 +431,13 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     maxWidth: 608,
-    minHeight: 54,
+    minHeight: 50,
     borderRadius: 10,
     paddingLeft: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    elevation: 6,
   },
   snackText: {flex: 1, fontSize: 15, paddingVertical: 14, paddingRight: 12},
   snackAction: {minHeight: 48, justifyContent: 'center', paddingHorizontal: 16},
-  snackActionText: {fontSize: 15, fontWeight: '700'},
+  snackActionText: {fontSize: 15, fontWeight: '600'},
 });

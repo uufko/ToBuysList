@@ -19,14 +19,11 @@ const onSaveError = () =>
 const Content = ({failed, retry}) => {
   const {hydrated, themeMode} = useSelector(state => state.shop);
   const theme = resolveTheme(themeMode, useColorScheme());
-  const [route, setRoute] = useState('home');
-  // Liste ekranının başlığı her temada koyu renklidir.
-  const lightBar = theme.dark || route === 'list';
   return (
     <ThemeContext.Provider value={theme}>
-      <StatusBar barStyle={lightBar ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
       {hydrated ? (
-        <Main onRoute={setRoute} />
+        <Main />
       ) : (
         <View style={[styles.center, {backgroundColor: theme.bg}]}>
           {failed && (

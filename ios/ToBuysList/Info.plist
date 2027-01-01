@@ -52,8 +52,6 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
 	<key>UIAppFonts</key>
-	<array>
-		<string>IndieFlower-Regular.ttf</string>
-	</array>
+	<array/>
 </dict>
 </plist>

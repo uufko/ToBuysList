@@ -33,7 +33,9 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
     : price.trim() && priceValue === null
     ? 'Fiyatı 12,50 gibi yaz.'
     : null;
-  const total = problem ? 0 : itemTotal({qty: qtyValue, unit, price: priceValue});
+  const total = problem
+    ? 0
+    : itemTotal({qty: qtyValue, unit, price: priceValue});
 
   const step = direction => {
     const size = stepFor(unit);
@@ -57,7 +59,7 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
       onClose={onClose}
       footer={
         <>
-          <Button quiet icon="trash" label="Sil" onPress={onDelete} />
+          <Button quiet label="Sil" onPress={onDelete} />
           <Button
             label="Kaydet"
             dimmed={!!problem}
@@ -73,7 +75,7 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
         placeholder="Ürün adı"
         maxLength={60}
       />
-      <View style={page.row}>
+      <View style={styles.amount}>
         <IconButton name="minus" label="Azalt" onPress={() => step(-1)} />
         <Field
           value={qty}
@@ -85,7 +87,6 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
           style={styles.qty}
         />
         <IconButton name="plus" label="Artır" onPress={() => step(1)} />
-        <Txt>{unit}</Txt>
       </View>
       <View style={page.wrap}>
         {UNITS.map(key => (
@@ -97,7 +98,9 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
           />
         ))}
       </View>
-      <Txt kind="label">1 {priceUnit(unit)} fiyatı (₺, isteğe bağlı)</Txt>
+      <Txt kind="label" style={styles.gap}>
+        1 {priceUnit(unit)} fiyatı (₺)
+      </Txt>
       <Field
         value={price}
         onChangeText={setPrice}
@@ -110,16 +113,17 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
         <Txt
           kind="label"
           accessibilityLiveRegion="polite"
-          color={problem ? theme.accent : theme.ink}>
+          color={problem ? theme.error : theme.ink}>
           {problem ?? `Tutar: ${formatMoney(total)}`}
         </Txt>
       )}
-      <Txt kind="label">Reyon</Txt>
+      <Txt kind="label" style={styles.gap}>
+        Reyon
+      </Txt>
       <View style={page.wrap}>
         {CATEGORIES.map(({key, label}) => (
           <Chip
             key={key}
-            icon={key}
             label={label}
             selected={key === category}
             onPress={() => setCategory(key)}
@@ -131,7 +135,9 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
 };
 
 const styles = StyleSheet.create({
-  qty: {width: 96, textAlign: 'center'},
+  amount: {flexDirection: 'row', alignItems: 'center', marginLeft: -12},
+  qty: {width: 88, textAlign: 'center'},
+  gap: {marginTop: 8},
 });
 
 export default ItemSheet;

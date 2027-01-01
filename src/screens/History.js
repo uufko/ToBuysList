@@ -5,8 +5,9 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {actions, newList} from '../store/slice';
 import {formatDate} from '../logic/lists';
 import {formatMoney, formatQty, sumItems} from '../logic/quantity';
-import {Button, Empty, Icon, IconButton, Txt} from '../ui/kit';
-import {toneBase, useTheme} from '../ui/theme';
+import {Button, Empty, Header, IconButton, Txt} from '../ui/kit';
+import {useTheme} from '../ui/theme';
+import {Dot} from './Home';
 import {page} from './page';
 
 const History = ({go, notify}) => {
@@ -29,17 +30,17 @@ const History = ({go, notify}) => {
   };
 
   return (
-    <View style={[page.fill, {paddingTop: insets.top}]}>
-      <View style={page.bar}>
-        <IconButton
-          name="back"
-          label="Listelerime dön"
-          onPress={() => go({name: 'home'})}
-        />
-        <Txt kind="title" style={page.fill}>
-          Geçmiş
-        </Txt>
-      </View>
+    <View style={page.fill}>
+      <Header
+        title="Geçmiş"
+        left={
+          <IconButton
+            name="back"
+            label="Listelerime dön"
+            onPress={() => go({name: 'home'})}
+          />
+        }
+      />
       <FlatList
         data={history}
         keyExtractor={entry => entry.id}
@@ -48,11 +49,7 @@ const History = ({go, notify}) => {
           {paddingBottom: insets.bottom + 72},
         ]}
         ListEmptyComponent={
-          <Empty
-            icon="history"
-            title="Biten alışveriş yok"
-            text="Bir listede “Alışverişi bitir” dediğinde aldıkların burada görünür."
-          />
+          <Empty icon="history" title="Biten alışveriş yok" />
         }
         renderItem={({item: entry, index}) => {
           const open = entry.id === openId;
@@ -65,7 +62,7 @@ const History = ({go, notify}) => {
             .filter(Boolean)
             .join(' · ');
           return (
-            <View style={[styles.card, {backgroundColor: theme.card}]}>
+            <View style={[styles.entry, {borderColor: theme.line}]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{expanded: open}}
@@ -73,31 +70,25 @@ const History = ({go, notify}) => {
                 android_ripple={{color: theme.line}}
                 onPress={() => setOpenId(open ? null : entry.id)}
                 style={styles.head}>
-                <View
-                  style={[
-                    styles.dot,
-                    {backgroundColor: toneBase(entry.color)},
-                  ]}
-                />
+                <Dot color={entry.color} />
                 <View style={page.fill}>
                   <Txt kind="strong">{entry.name}</Txt>
                   <Txt kind="small">{info}</Txt>
                 </View>
-                <Icon name={open ? 'down' : 'chevron'} color={theme.muted} />
               </Pressable>
               {open && (
                 <View style={styles.body}>
-                  <Txt>
+                  <Txt color={theme.muted}>
                     {entry.items
                       .map(i => `${i.name} (${formatQty(i.qty, i.unit)})`)
                       .join(', ')}
                   </Txt>
-                  <View style={page.row}>
+                  <View style={styles.actions}>
                     <Button
+                      quiet
                       icon="replay"
                       label="Yeniden liste yap"
                       onPress={() => reuse(entry)}
-                      style={page.fill}
                     />
                     <IconButton
                       name="trash"
@@ -117,16 +108,22 @@ const History = ({go, notify}) => {
 };
 
 const styles = StyleSheet.create({
-  card: {borderRadius: 14, overflow: 'hidden'},
+  entry: {borderBottomWidth: StyleSheet.hairlineWidth},
   head: {
     minHeight: 72,
-    padding: 14,
+    paddingVertical: 12,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  dot: {width: 12, height: 40, borderRadius: 6},
-  body: {padding: 14, paddingTop: 0, gap: 12},
+  body: {paddingLeft: 24, paddingBottom: 8, gap: 4},
+  actions: {
+    marginLeft: -16,
+    marginRight: -12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 });
 
 export default History;

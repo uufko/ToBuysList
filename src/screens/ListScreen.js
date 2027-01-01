@@ -15,15 +15,23 @@ import {actions, newList} from '../store/slice';
 import {groupItems, shareText, suggest} from '../logic/lists';
 import {formatMoney, formatQty, itemTotal, sumItems} from '../logic/quantity';
 import {nanoid} from '@reduxjs/toolkit';
-import {animate, Button, Chip, Empty, Icon, IconButton, Sheet, Txt} from '../ui/kit';
-import {Tone, useTheme} from '../ui/theme';
-import {Progress} from './Home';
+import {
+  ActionRow,
+  animate,
+  Button,
+  Chip,
+  Empty,
+  Icon,
+  IconButton,
+  Sheet,
+  Txt,
+} from '../ui/kit';
+import {useTheme} from '../ui/theme';
+import {Dot} from './Home';
 import CatalogSheet from './CatalogSheet';
 import ItemSheet from './ItemSheet';
 import ListForm from './ListForm';
 import {page} from './page';
-
-const WHITE = '#FFFFFF';
 
 const CheckBox = ({checked}) => {
   const theme = useTheme();
@@ -34,13 +42,14 @@ const CheckBox = ({checked}) => {
     return () => animation.stop();
   }, [checked, scale]);
   return (
-    <View style={[styles.box, {borderColor: theme.accent}]}>
+    <View
+      style={[styles.box, {borderColor: checked ? theme.line : theme.muted}]}>
       <Animated.View
         style={[
           styles.boxFill,
-          {backgroundColor: theme.accent, transform: [{scale}]},
+          {backgroundColor: theme.line, transform: [{scale}]},
         ]}>
-        <Icon name="check" size={18} color={theme.onAccent} />
+        <Icon name="check" size={16} color={theme.muted} />
       </Animated.View>
     </View>
   );
@@ -50,9 +59,8 @@ const ItemRow = memo(({item, onToggle, onEdit}) => {
   const theme = useTheme();
   const total = itemTotal(item);
   const amount = formatQty(item.qty, item.unit);
-  const plain = item.qty === 1 && item.unit === 'adet';
   return (
-    <View style={[styles.item, {backgroundColor: theme.card}]}>
+    <View style={[page.row, {borderColor: theme.line}]}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{checked: item.done}}
@@ -67,7 +75,9 @@ const ItemRow = memo(({item, onToggle, onEdit}) => {
             color={item.done ? theme.muted : theme.ink}>
             {item.name}
           </Txt>
-          {total > 0 && <Txt kind="small">{formatMoney(total)}</Txt>}
+          {total > 0 && !item.done && (
+            <Txt kind="small">{formatMoney(total)}</Txt>
+          )}
         </View>
       </Pressable>
       <Pressable
@@ -76,13 +86,9 @@ const ItemRow = memo(({item, onToggle, onEdit}) => {
         android_ripple={{color: theme.line}}
         onPress={() => onEdit(item)}
         style={styles.edit}>
-        {plain ? (
-          <Icon name="edit" size={20} color={theme.muted} />
-        ) : (
-          <Txt kind="label" color={theme.onTint}>
-            {amount}
-          </Txt>
-        )}
+        <Txt color={theme.muted}>
+          {item.unit === 'adet' ? amount.replace(' adet', '') : amount}
+        </Txt>
       </Pressable>
     </View>
   );
@@ -100,6 +106,8 @@ const AddBar = ({list, onCatalog, keyboard}) => {
     () => suggest(catalog, list.items, query),
     [catalog, list.items, query],
   );
+  // Öneriler yalnızca ürün eklerken görünür, alışverişte yer kaplamaz.
+  const adding = keyboard || text !== '' || list.items.length === 0;
   const add = value => {
     if (value.trim()) {
       dispatch(actions.addItems(list.id, value));
@@ -111,12 +119,11 @@ const AddBar = ({list, onCatalog, keyboard}) => {
       style={[
         styles.addBar,
         {
-          backgroundColor: theme.card,
-          borderColor: theme.line,
-          paddingBottom: 10 + (keyboard ? 0 : insets.bottom),
+          backgroundColor: theme.bg,
+          paddingBottom: 8 + (keyboard ? 0 : insets.bottom),
         },
       ]}>
-      {options.length > 0 && (
+      {adding && options.length > 0 && (
         <ScrollView
           horizontal
           keyboardShouldPersistTaps="always"
@@ -134,72 +141,62 @@ const AddBar = ({list, onCatalog, keyboard}) => {
           ))}
         </ScrollView>
       )}
-      <View style={[page.bar, styles.addRow]}>
-        <View
-          style={[
-            styles.input,
-            {backgroundColor: theme.field, borderColor: theme.line},
-          ]}>
+      <View style={styles.inputArea}>
+        <View style={[styles.input, {backgroundColor: theme.surface}]}>
           <TextInput
             value={text}
             onChangeText={setText}
             onSubmitEditing={() => add(text)}
             submitBehavior="submit"
             returnKeyType="done"
-            placeholder="Ürün ekle, örneğin 2 kg elma"
+            placeholder="Ürün ekle"
             placeholderTextColor={theme.muted}
             selectionColor={theme.accent}
             accessibilityLabel="Ürün ekle"
             maxLength={300}
             style={[styles.inputText, {color: theme.ink}]}
           />
-          <IconButton
-            name="catalog"
-            label="Ürünlerim"
-            color={theme.muted}
-            onPress={onCatalog}
-          />
+          {text.trim() ? (
+            <IconButton
+              name="plus"
+              label="Listeye ekle"
+              color={theme.accent}
+              onPress={() => add(text)}
+            />
+          ) : (
+            <IconButton
+              name="catalog"
+              label="Ürünlerim"
+              color={theme.muted}
+              onPress={onCatalog}
+            />
+          )}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Listeye ekle"
-          accessibilityState={{disabled: !text.trim()}}
-          onPress={() => add(text)}
-          style={[styles.add, {backgroundColor: theme.accent}]}>
-          <Icon name="plus" size={28} color={theme.onAccent} />
-        </Pressable>
       </View>
     </View>
   );
 };
 
-const Menu = ({rows, title, onClose}) => {
-  const theme = useTheme();
-  return (
-    <Sheet title={title} onClose={onClose}>
-      <View>
-        {rows.map(([icon, label, run]) => (
-          <Pressable
-            key={label}
-            accessibilityRole="button"
-            android_ripple={{color: theme.line}}
-            onPress={() => {
-              onClose();
-              run();
-            }}
-            style={styles.menuRow}>
-            <Icon name={icon} color={theme.muted} />
-            <Txt style={page.fill}>{label}</Txt>
-          </Pressable>
-        ))}
-      </View>
-    </Sheet>
-  );
-};
+const Menu = ({rows, title, onClose}) => (
+  <Sheet title={title} onClose={onClose}>
+    <View>
+      {rows.map(([icon, label, run]) => (
+        <ActionRow
+          key={label}
+          icon={icon}
+          label={label}
+          onPress={() => {
+            onClose();
+            run();
+          }}
+        />
+      ))}
+    </View>
+  </Sheet>
+);
 
 const Content = ({list, go, notify, keyboard}) => {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const lists = useSelector(state => state.shop.lists);
   const [sheet, setSheet] = useState(null);
@@ -269,72 +266,78 @@ const Content = ({list, go, notify, keyboard}) => {
 
   return (
     <View style={page.fill}>
-      <View style={[styles.header, {backgroundColor: theme.base, paddingTop: insets.top}]}>
-        <View style={page.bar}>
-          <IconButton
-            name="back"
-            label="Listelerime dön"
-            color={WHITE}
-            onPress={() => go({name: 'home'})}
-          />
-          {query === null ? (
-            <Txt
-              kind="title"
-              color={WHITE}
-              numberOfLines={1}
-              style={page.fill}>
+      <View style={styles.bar}>
+        <IconButton
+          name="back"
+          label="Listelerime dön"
+          onPress={() => go({name: 'home'})}
+        />
+        {query === null ? (
+          <View style={styles.name}>
+            <Dot color={list.color} />
+            <Txt kind="heading" numberOfLines={1} style={styles.shrink}>
               {list.name}
             </Txt>
-          ) : (
-            <TextInput
-              autoFocus
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Listede ara"
-              placeholderTextColor="rgba(255,255,255,0.8)"
-              selectionColor={WHITE}
-              accessibilityLabel="Listede ara"
-              style={styles.search}
-            />
-          )}
-          {count > 0 && (
-            <IconButton
-              name={query === null ? 'search' : 'close'}
-              label={query === null ? 'Listede ara' : 'Aramayı kapat'}
-              color={WHITE}
-              onPress={() => setQuery(query === null ? '' : null)}
-            />
-          )}
-          <IconButton
-            name="more"
-            label="Liste seçenekleri"
-            color={WHITE}
-            onPress={() => setSheet('menu')}
-          />
-        </View>
-        {count > 0 && (
-          <View style={[page.bar, styles.summary]}>
-            <Progress done={doneCount} total={count} />
-            <View style={page.row}>
-              <Txt kind="label" color={WHITE} style={page.fill}>
-                {doneCount} / {count} alındı
-              </Txt>
-              {total > 0 && (
-                <Txt kind="label" color={WHITE}>
-                  Tahmini {formatMoney(total)}
-                  {priced < count && ` (${priced} ürün)`}
-                </Txt>
-              )}
-            </View>
           </View>
+        ) : (
+          <TextInput
+            autoFocus
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Listede ara"
+            placeholderTextColor={theme.muted}
+            selectionColor={theme.accent}
+            accessibilityLabel="Listede ara"
+            style={[styles.search, {color: theme.ink}]}
+          />
         )}
+        {count > 0 && (
+          <IconButton
+            name={query === null ? 'search' : 'close'}
+            label={query === null ? 'Listede ara' : 'Aramayı kapat'}
+            color={theme.muted}
+            onPress={() => setQuery(query === null ? '' : null)}
+          />
+        )}
+        <IconButton
+          name="more"
+          label="Liste seçenekleri"
+          color={theme.muted}
+          onPress={() => setSheet('menu')}
+        />
       </View>
+      {count > 0 && (
+        <View style={styles.summary}>
+          <View style={styles.totals}>
+            <Txt kind="small" style={page.fill}>
+              {doneCount} / {count} alındı
+            </Txt>
+            {total > 0 && (
+              <Txt kind="label" color={theme.ink}>
+                {priced < count ? 'En az' : 'Tahmini'} {formatMoney(total)}
+              </Txt>
+            )}
+          </View>
+          {/* Başlığın ayraç çizgisi ilerlemeyi de gösterir. */}
+          <View style={[styles.track, {backgroundColor: theme.line}]}>
+            <View
+              style={[
+                styles.progress,
+                {
+                  backgroundColor: theme.accent,
+                  width: `${(doneCount / count) * 100}%`,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      )}
       <SectionList
         sections={data}
         keyExtractor={item => item.id}
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[page.content, styles.list]}
+        contentContainerStyle={page.content}
         ListEmptyComponent={
           query ? (
             <Empty icon="search" title="Bu listede öyle bir ürün yok" />
@@ -342,7 +345,7 @@ const Content = ({list, go, notify, keyboard}) => {
             <Empty
               icon="basket"
               title="Ne alacaksın?"
-              text="Aşağıya yaz ya da önerilere dokun. Virgülle ayırıp hepsini bir kerede ekleyebilirsin."
+              text="Virgülle ayırıp hepsini bir kerede yazabilirsin."
             />
           )
         }
@@ -353,8 +356,7 @@ const Content = ({list, go, notify, keyboard}) => {
               accessibilityState={{expanded: !hideDone}}
               accessibilityLabel={`Alınanlar, ${done.length} ürün`}
               onPress={() => setHideDone(!hideDone)}
-              style={[page.row, styles.sectionHead]}>
-              <Icon name="basketCheck" size={20} color={theme.muted} />
+              style={styles.sectionHead}>
               <Txt kind="label" style={page.fill}>
                 Alınanlar ({done.length})
               </Txt>
@@ -365,12 +367,12 @@ const Content = ({list, go, notify, keyboard}) => {
               />
             </Pressable>
           ) : (
-            <View style={[page.row, styles.sectionHead]}>
-              <Icon name={section.key} size={20} color={theme.accent} />
-              <Txt kind="label" accessibilityRole="header">
-                {section.title}
-              </Txt>
-            </View>
+            <Txt
+              kind="label"
+              accessibilityRole="header"
+              style={styles.sectionTitle}>
+              {section.title}
+            </Txt>
           )
         }
         renderItem={({item}) => (
@@ -379,27 +381,20 @@ const Content = ({list, go, notify, keyboard}) => {
         ListFooterComponent={
           doneCount > 0 && !query ? (
             <View style={styles.finish}>
-              {allDone && (
-                <Txt kind="heading" style={styles.center}>
-                  Hepsi tamam!
-                </Txt>
-              )}
               <Button
                 quiet={!allDone}
-                icon="basketCheck"
                 label="Alışverişi bitir"
                 onPress={finish}
               />
-              <Txt kind="small" style={styles.center}>
-                {allDone
-                  ? 'Aldıkların geçmişe kaydedilir.'
-                  : 'Aldıkların geçmişe kaydedilir, kalanlar listede durur.'}
-              </Txt>
             </View>
           ) : null
         }
       />
-      <AddBar keyboard={keyboard} list={list} onCatalog={() => setSheet('catalog')} />
+      <AddBar
+        keyboard={keyboard}
+        list={list}
+        onCatalog={() => setSheet('catalog')}
+      />
 
       {editing && (
         <ItemSheet
@@ -449,90 +444,90 @@ const Content = ({list, go, notify, keyboard}) => {
 
 const ListScreen = ({id, ...props}) => {
   const list = useSelector(state => state.shop.lists.find(x => x.id === id));
-  return list ? (
-    <Tone color={list.color}>
-      <Content list={list} {...props} />
-    </Tone>
-  ) : null;
+  return list ? <Content list={list} {...props} /> : null;
 };
 
 const styles = StyleSheet.create({
-  header: {paddingBottom: 4},
-  search: {flex: 1, fontSize: 18, color: WHITE, minHeight: 48},
-  summary: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    minHeight: 0,
-  },
-  list: {gap: 6},
-  sectionHead: {minHeight: 40, marginTop: 6},
-  item: {
-    borderRadius: 12,
-    overflow: 'hidden',
+  bar: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    height: 56,
+    paddingRight: 8,
     flexDirection: 'row',
+    alignItems: 'center',
   },
+  name: {flex: 1, gap: 10, flexDirection: 'row', alignItems: 'center'},
+  shrink: {flexShrink: 1},
+  search: {flex: 1, fontSize: 17, minHeight: 48},
+  summary: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    gap: 10,
+  },
+  totals: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  track: {height: 2, borderRadius: 1, overflow: 'hidden'},
+  progress: {height: 2},
+  sectionHead: {
+    minHeight: 48,
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  sectionTitle: {paddingTop: 20, paddingBottom: 2},
   itemMain: {
     flex: 1,
-    minHeight: 60,
-    paddingVertical: 8,
-    paddingLeft: 14,
+    minHeight: 58,
+    paddingVertical: 10,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  itemName: {fontSize: 18, lineHeight: 25},
+  itemName: {fontSize: 17, lineHeight: 23},
   struck: {textDecorationLine: 'line-through'},
   box: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 2,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   boxFill: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   edit: {
-    minWidth: 60,
-    paddingHorizontal: 14,
-    alignItems: 'center',
+    minWidth: 64,
+    minHeight: 58,
+    paddingLeft: 12,
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  finish: {gap: 8, paddingVertical: 16},
-  center: {textAlign: 'center'},
-  addBar: {borderTopWidth: 1, paddingTop: 10, gap: 8},
-  options: {gap: 8, paddingHorizontal: 16},
-  addRow: {paddingHorizontal: 16, gap: 10},
+  finish: {paddingTop: 20},
+  addBar: {paddingTop: 8, gap: 8},
+  options: {gap: 8, paddingHorizontal: 20, paddingVertical: 4},
   input: {
-    flex: 1,
-    minHeight: 54,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    paddingLeft: 18,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    minHeight: 50,
+    paddingLeft: 16,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  inputText: {flex: 1, fontSize: 17, minHeight: 50},
-  add: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuRow: {
-    minHeight: 54,
-    gap: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+  inputText: {flex: 1, fontSize: 16, minHeight: 50},
+  inputArea: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
   },
 });
 

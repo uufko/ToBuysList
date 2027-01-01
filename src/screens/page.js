@@ -3,21 +3,19 @@ import {StyleSheet} from 'react-native';
 export const page = StyleSheet.create({
   fill: {flex: 1},
   content: {
-    flexGrow: 1,
     width: '100%',
-    maxWidth: 680,
+    maxWidth: 640,
     alignSelf: 'center',
-    padding: 16,
-    gap: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
   wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  bar: {
-    width: '100%',
-    maxWidth: 680,
-    alignSelf: 'center',
+  // Liste satırı: zemin yok, yalnızca ince ayraç.
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  row: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  // Simge, dokunma alanı küçülmeden sağ kenara hizalanır.
+  end: {marginRight: -12},
 });

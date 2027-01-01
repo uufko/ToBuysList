@@ -1,13 +1,15 @@
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {COLORS} from '../store/slice';
-import {Button, Field, Icon, Sheet, Txt} from '../ui/kit';
-import {Tone, toneBase, toneName, useTheme} from '../ui/theme';
+import {Button, Field, Icon, Sheet} from '../ui/kit';
+import {toneColor, toneName, useTheme} from '../ui/theme';
 import {tidy} from '../logic/text';
 import {page} from './page';
 
-const Form = ({title, name, setName, color, setColor, onSave, onClose}) => {
+const ListForm = ({title, initial, onSave, onClose}) => {
   const theme = useTheme();
+  const [name, setName] = useState(initial.name);
+  const [color, setColor] = useState(initial.color);
   const save = () => onSave({name: tidy(name) || 'Alışveriş', color});
   return (
     <Sheet
@@ -18,13 +20,12 @@ const Form = ({title, name, setName, color, setColor, onSave, onClose}) => {
         autoFocus
         value={name}
         onChangeText={setName}
-        placeholder="Hafta sonu, pazar, ofis…"
+        placeholder="Liste adı"
         accessibilityLabel="Liste adı"
         maxLength={40}
         onSubmitEditing={save}
       />
-      <Txt kind="label">Renk</Txt>
-      <View style={page.wrap}>
+      <View style={styles.colors}>
         {COLORS.map(key => (
           <Pressable
             key={key}
@@ -32,14 +33,13 @@ const Form = ({title, name, setName, color, setColor, onSave, onClose}) => {
             accessibilityLabel={toneName(key)}
             accessibilityState={{checked: key === color}}
             onPress={() => setColor(key)}
-            style={[
-              styles.swatch,
-              {
-                backgroundColor: toneBase(key),
-                borderColor: key === color ? theme.ink : 'transparent',
-              },
-            ]}>
-            {key === color && <Icon name="check" color="#FFFFFF" />}
+            style={styles.target}>
+            <View
+              style={[styles.swatch, {backgroundColor: toneColor(key, theme)}]}>
+              {key === color && (
+                <Icon name="check" size={18} color={theme.sheet} />
+              )}
+            </View>
           </Pressable>
         ))}
       </View>
@@ -47,22 +47,18 @@ const Form = ({title, name, setName, color, setColor, onSave, onClose}) => {
   );
 };
 
-const ListForm = ({title, initial, onSave, onClose}) => {
-  const [name, setName] = useState(initial.name);
-  const [color, setColor] = useState(initial.color);
-  return (
-    <Tone color={color}>
-      <Form {...{title, name, setName, color, setColor, onSave, onClose}} />
-    </Tone>
-  );
-};
-
 const styles = StyleSheet.create({
-  swatch: {
+  colors: {flexDirection: 'row', marginHorizontal: -8},
+  target: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatch: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

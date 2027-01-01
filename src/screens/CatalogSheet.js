@@ -5,7 +5,7 @@ import {actions} from '../store/slice';
 import {sortCatalog} from '../logic/lists';
 import {formatQty} from '../logic/quantity';
 import {fold, keyOf} from '../logic/text';
-import {Chip, Empty, Field, Icon, IconButton, Sheet, Txt} from '../ui/kit';
+import {Chip, Empty, Field, IconButton, Sheet, Txt} from '../ui/kit';
 import {useTheme} from '../ui/theme';
 import {page} from './page';
 
@@ -75,17 +75,12 @@ const CatalogSheet = ({list, onClose}) => {
           <Empty
             icon="catalog"
             title={query ? 'Bu adla ürün yok' : 'Ürünlerin burada birikir'}
-            text={
-              query
-                ? undefined
-                : 'Listeye eklediğin her ürün buraya da kaydolur.'
-            }
           />
         }
         renderItem={({item}) => {
           const current = onList.get(keyOf(item.name));
           return (
-            <View style={styles.row}>
+            <View style={[page.row, styles.row, {borderColor: theme.line}]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}${
@@ -97,21 +92,16 @@ const CatalogSheet = ({list, onClose}) => {
                 android_ripple={{color: theme.line}}
                 onPress={() => dispatch(actions.addItems(list.id, item.name))}
                 style={styles.product}>
-                <Icon
-                  name={item.category}
-                  color={current ? theme.accent : theme.muted}
-                />
                 <Txt style={page.fill}>{item.name}</Txt>
-                {current ? (
+                {current && (
                   <Txt kind="label" color={theme.accent}>
                     {formatQty(current.qty, current.unit)}
                   </Txt>
-                ) : (
-                  <Icon name="plus" size={20} color={theme.muted} />
                 )}
               </Pressable>
               <IconButton
-                name="trash"
+                name="close"
+                size={18}
                 label={`${item.name} ürününü ürünlerimden sil`}
                 color={theme.muted}
                 onPress={() => {
@@ -129,12 +119,10 @@ const CatalogSheet = ({list, onClose}) => {
 
 const styles = StyleSheet.create({
   head: {paddingHorizontal: 20, paddingVertical: 8, gap: 10},
-  row: {flexDirection: 'row', alignItems: 'center', paddingRight: 8},
+  row: {marginLeft: 20, marginRight: 0, paddingRight: 8},
   product: {
     flex: 1,
     minHeight: 54,
-    paddingLeft: 20,
-    paddingRight: 8,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',

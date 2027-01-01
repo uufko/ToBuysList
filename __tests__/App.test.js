@@ -65,7 +65,9 @@ test('liste kurulur, ürünler eklenir, alınır ve alışveriş biter', async (
   expect(has('1 / 2 alındı')).toBe(true);
   await press('Alışverişi bitir');
   await press('Listelerime dön');
-  expect(has('1 ürün kaldı')).toBe(true);
+  expect(
+    app.root.findAll(n => n.props.accessibilityLabel === 'Pazar, 1 ürün kaldı'),
+  ).not.toHaveLength(0);
   await press('Geçmiş alışverişler');
   expect(has('1 ürün')).toBe(true);
 });

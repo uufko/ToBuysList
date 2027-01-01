@@ -9,7 +9,7 @@ import ListScreen from './ListScreen';
 import History from './History';
 import {page} from './page';
 
-const Main = ({onRoute}) => {
+const Main = () => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [route, setRoute] = useState({name: 'home'});
@@ -20,14 +20,10 @@ const Main = ({onRoute}) => {
     snackId.current += 1;
     setSnack({id: snackId.current, text, action, onAction});
   }, []);
-  const go = useCallback(
-    next => {
-      Keyboard.dismiss();
-      setRoute(next);
-      onRoute(next.name);
-    },
-    [onRoute],
-  );
+  const go = useCallback(next => {
+    Keyboard.dismiss();
+    setRoute(next);
+  }, []);
 
   useEffect(() => {
     const subscriptions = [
@@ -66,7 +62,8 @@ const Main = ({onRoute}) => {
         key={`${route.name}${route.id ?? ''}`}
         style={[
           page.fill,
-          home && {paddingTop: insets.top, paddingBottom: insets.bottom},
+          {paddingTop: insets.top},
+          home && {paddingBottom: insets.bottom},
         ]}>
         {home && <Home go={go} notify={notify} />}
         {route.name === 'list' && (
@@ -81,10 +78,7 @@ const Main = ({onRoute}) => {
       </Appear>
       <View
         pointerEvents="box-none"
-        style={[
-          styles.snacks,
-          {bottom: insets.bottom + (route.name === 'list' ? 136 : 76)},
-        ]}>
+        style={[styles.snacks, {bottom: insets.bottom + 64}]}>
         <Snackbar snack={snack} onHide={() => setSnack(null)} />
       </View>
     </KeyboardAvoidingView>
@@ -92,7 +86,13 @@ const Main = ({onRoute}) => {
 };
 
 const styles = StyleSheet.create({
-  snacks: {position: 'absolute', left: 0, right: 0, height: 80, alignItems: 'center'},
+  snacks: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 80,
+    alignItems: 'center',
+  },
 });
 
 export default Main;
