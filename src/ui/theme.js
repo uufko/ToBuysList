@@ -1,53 +1,110 @@
 import {createContext, useContext} from 'react';
 
-// Liste renkleri yalnızca adın yanındaki noktada görünür: [ad, açık, koyu].
+export const REGULAR = 'SchibstedGrotesk-Regular';
+export const MEDIUM = 'SchibstedGrotesk-Medium';
+export const SEMIBOLD = 'SchibstedGrotesk-SemiBold';
+export const BOLD = 'SchibstedGrotesk-Bold';
+
+// Renkler docs/tasarim/TASARIM.md tablosundan gelir.
+// Dolu, dolu üstünde ikincil yazı ve halka, açık yumuşak/yazısı, koyu yumuşak/yazısı
 const TONES = {
-  tomato: ['Domates', '#B5382A', '#E98A7D'],
-  eggplant: ['Patlıcan', '#6A4C8C', '#B79AD6'],
-  leaf: ['Ispanak', '#3B7A4B', '#86C296'],
-  citrus: ['Portakal', '#B36A1E', '#DFA766'],
-  sea: ['Deniz', '#33699A', '#86B4DB'],
-  berry: ['Böğürtlen', '#9A4468', '#D993B1'],
+  sea: [
+    'Mavi',
+    '#1F4F7D',
+    '#D5E4F2',
+    '#A9C6E1',
+    '#E0EBF6',
+    '#183E63',
+    '#16293C',
+    '#A6CBEE',
+  ],
+  eggplant: [
+    'Mor',
+    '#54397A',
+    '#E4DAF1',
+    '#C2AEDD',
+    '#ECE5F5',
+    '#3F2A5C',
+    '#2C2140',
+    '#CDB8EA',
+  ],
+  leaf: [
+    'Yeşil',
+    '#1F5A3A',
+    '#D3E8DA',
+    '#A3CDB3',
+    '#DFEEE4',
+    '#1A4A30',
+    '#17301F',
+    '#A5D6B4',
+  ],
+  citrus: [
+    'Turuncu',
+    '#8A4B0F',
+    '#F7E3CC',
+    '#E6C499',
+    '#FAE8D2',
+    '#653608',
+    '#38260F',
+    '#EBC08A',
+  ],
+  tomato: [
+    'Kırmızı',
+    '#A33324',
+    '#FADFD9',
+    '#EDB0A6',
+    '#FBE4DF',
+    '#7A2115',
+    '#3D1D18',
+    '#F3B3A8',
+  ],
+  berry: [
+    'Pembe',
+    '#84325A',
+    '#F5DCE7',
+    '#DFABC4',
+    '#F8E3EB',
+    '#642344',
+    '#3A1A29',
+    '#EDB0C9',
+  ],
 };
+export const TONE_KEYS = Object.keys(TONES);
 export const toneName = key => TONES[key][0];
-export const toneColor = (key, theme) => TONES[key][theme.dark ? 2 : 1];
+
+// solid: dolu alan, iki görünümde de beyaz yazıyla. mark: zemin üstündeki başlık
+// ve işaret rengi; koyu görünümde okunur kalması için yumuşak yazı rengidir.
+export const toneOf = (key, theme) => {
+  const [, solid, pale, ring, soft, onSoft, darkSoft, darkOnSoft] = TONES[key];
+  return theme.dark
+    ? {solid, pale, ring, soft: darkSoft, onSoft: darkOnSoft, mark: darkOnSoft}
+    : {solid, pale, ring, soft, onSoft, mark: solid};
+};
 
 const light = {
   dark: false,
-  bg: '#FAFAFA',
-  sheet: '#FFFFFF',
-  surface: '#F0F0F1',
-  tint: '#F8E4E1',
-  raised: '#FFFFFF',
-  ink: '#1B1B1D',
-  muted: '#69696E',
-  line: '#E3E3E5',
-  accent: '#B5382A',
-  onAccent: '#FFFFFF',
+  bg: '#FFFFFF',
+  ink: '#1A1C1B',
+  muted: '#5F6562',
+  field: '#EFF2F0',
+  primary: '#1A1C1B',
+  onPrimary: '#FFFFFF',
+  ring: '#8A938E',
   error: '#B3261E',
-  snack: '#2A2A2D',
-  onSnack: '#FFFFFF',
-  snackAction: '#F2AFA5',
-  scrim: 'rgba(0,0,0,0.4)',
+  scrim: 'rgba(26,28,27,0.45)',
 };
 
 const dark = {
   dark: true,
-  bg: '#121214',
-  sheet: '#1C1C1F',
-  surface: '#27272B',
-  tint: '#42241F',
-  raised: '#404046',
-  ink: '#EDEDEF',
-  muted: '#A0A0A6',
-  line: '#2C2C30',
-  accent: '#EE9488',
-  onAccent: '#3A0E08',
-  error: '#F2A59F',
-  snack: '#EDEDEF',
-  onSnack: '#1B1B1D',
-  snackAction: '#9E2E21',
-  scrim: 'rgba(0,0,0,0.6)',
+  bg: '#111312',
+  ink: '#ECEFED',
+  muted: '#9BA39F',
+  field: '#222624',
+  primary: '#ECEFED',
+  onPrimary: '#111312',
+  ring: '#747D78',
+  error: '#FF9A92',
+  scrim: 'rgba(0,0,0,0.65)',
 };
 
 export const resolveTheme = (mode, system) =>

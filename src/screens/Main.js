@@ -50,21 +50,8 @@ const Main = () => {
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      style={[
-        page.fill,
-        {
-          backgroundColor: theme.bg,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        },
-      ]}>
-      <Appear
-        key={`${route.name}${route.id ?? ''}`}
-        style={[
-          page.fill,
-          {paddingTop: insets.top},
-          home && {paddingBottom: insets.bottom},
-        ]}>
+      style={[page.fill, {backgroundColor: theme.bg}]}>
+      <Appear key={`${route.name}${route.id ?? ''}`} style={page.fill}>
         {home && <Home go={go} notify={notify} />}
         {route.name === 'list' && (
           <ListScreen
@@ -78,7 +65,7 @@ const Main = () => {
       </Appear>
       <View
         pointerEvents="box-none"
-        style={[styles.snacks, {bottom: insets.bottom + 64}]}>
+        style={[styles.snacks, {bottom: insets.bottom + (home ? 84 : 100)}]}>
         <Snackbar snack={snack} onHide={() => setSnack(null)} />
       </View>
     </KeyboardAvoidingView>

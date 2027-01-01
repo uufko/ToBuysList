@@ -98,7 +98,7 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
           />
         ))}
       </View>
-      <Txt kind="label" style={styles.gap}>
+      <Txt kind="label" color={theme.muted} style={styles.gap}>
         1 {priceUnit(unit)} fiyatı (₺)
       </Txt>
       <Field
@@ -117,7 +117,7 @@ const ItemSheet = ({item, onSave, onDelete, onClose}) => {
           {problem ?? `Tutar: ${formatMoney(total)}`}
         </Txt>
       )}
-      <Txt kind="label" style={styles.gap}>
+      <Txt kind="label" color={theme.muted} style={styles.gap}>
         Reyon
       </Txt>
       <View style={page.wrap}>

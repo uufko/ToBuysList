@@ -14,7 +14,7 @@ import {
 import Svg, {Path} from 'react-native-svg';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ICONS} from './iconPaths';
-import {useTheme} from './theme';
+import {BOLD, MEDIUM, REGULAR, SEMIBOLD, useTheme} from './theme';
 
 let reduceMotion = false;
 AccessibilityInfo.isReduceMotionEnabled()
@@ -33,11 +33,18 @@ export const animate = (value, toValue, duration = 180) =>
     useNativeDriver: true,
   });
 
-export const Icon = ({name, size = 24, color}) => {
+export const Icon = ({name, size = 24, color, weight = 1.8}) => {
   const theme = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={ICONS[name]} fill={color ?? theme.ink} />
+      <Path
+        d={ICONS[name]}
+        fill="none"
+        stroke={color ?? theme.ink}
+        strokeWidth={name === 'more' ? 3.6 : weight}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 };
@@ -67,15 +74,23 @@ export const Appear = ({children, style}) => {
   return <Animated.View style={[style, {opacity}]}>{children}</Animated.View>;
 };
 
-export const Header = ({title, left, children}) => (
-  <View style={[styles.header, !left && styles.headerStart]}>
-    {left}
-    <Txt kind="title" numberOfLines={1} style={styles.fill}>
-      {title}
-    </Txt>
-    {children}
-  </View>
-);
+export const Header = ({title, left, children}) => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.header,
+        !left && styles.headerStart,
+        {paddingTop: Math.max(insets.top, 48)},
+      ]}>
+      {left}
+      <Txt kind="title" style={styles.fill}>
+        {title}
+      </Txt>
+      {children}
+    </View>
+  );
+};
 
 export const IconButton = ({
   name,
@@ -83,7 +98,7 @@ export const IconButton = ({
   onPress,
   color,
   size,
-  selected,
+  weight,
   style,
 }) => {
   const theme = useTheme();
@@ -91,56 +106,71 @@ export const IconButton = ({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : {selected}}
       onPress={onPress}
-      android_ripple={{color: theme.line, borderless: true, radius: 24}}
+      android_ripple={{color: theme.field, borderless: true, radius: 24}}
       style={[styles.iconButton, style]}>
-      <Icon name={name} size={size} color={color} />
+      <Icon name={name} size={size} color={color} weight={weight} />
     </Pressable>
   );
 };
 
 // quiet: zeminsiz metin düğmesi. dimmed: basılabilir ama henüz eksik bilgi var.
-export const Button = ({label, icon, onPress, quiet, dimmed, style}) => {
+export const Button = ({label, onPress, quiet, dimmed, style}) => {
   const theme = useTheme();
-  const color = quiet ? theme.accent : dimmed ? theme.muted : theme.onAccent;
+  const color = quiet ? theme.ink : dimmed ? theme.muted : theme.onPrimary;
   const backgroundColor = quiet
     ? 'transparent'
     : dimmed
-    ? theme.surface
-    : theme.accent;
+    ? theme.field
+    : theme.primary;
   return (
     <View style={[styles.button, {backgroundColor}, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
-        android_ripple={{color: quiet ? theme.line : 'rgba(0,0,0,0.12)'}}
+        android_ripple={{color: quiet ? theme.field : 'rgba(128,128,128,0.3)'}}
         style={styles.buttonInner}>
-        {icon && <Icon name={icon} size={20} color={color} />}
         <Text style={[styles.buttonText, {color}]}>{label}</Text>
       </Pressable>
     </View>
   );
 };
 
-export const Chip = ({label, selected, onPress, icon, style}) => {
+// Zeminsiz, 16'lık metin düğmesi.
+export const Link = ({label, onPress, color, style}) => {
   const theme = useTheme();
-  const color = selected ? theme.accent : theme.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.link, style]}>
+      <Text style={[styles.linkText, {color: color ?? theme.ink}]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
+
+export const Chip = ({label, selected, onPress, style}) => {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{selected: !!selected}}
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={{top: 6, bottom: 6}}
       style={[
         styles.chip,
-        {backgroundColor: selected ? theme.tint : theme.surface},
+        {backgroundColor: selected ? theme.primary : theme.field},
         style,
       ]}>
-      {icon && <Icon name={icon} size={16} color={color} />}
-      <Text numberOfLines={1} style={[styles.chipText, {color}]}>
+      <Text
+        style={[
+          styles.chipText,
+          {color: selected ? theme.onPrimary : theme.ink},
+        ]}>
         {label}
       </Text>
     </Pressable>
@@ -150,7 +180,7 @@ export const Chip = ({label, selected, onPress, icon, style}) => {
 export const Segmented = ({options, value, onChange}) => {
   const theme = useTheme();
   return (
-    <View style={[styles.segments, {backgroundColor: theme.surface}]}>
+    <View style={styles.segments}>
       {options.map(([key, label]) => {
         const selected = key === value;
         return (
@@ -160,14 +190,11 @@ export const Segmented = ({options, value, onChange}) => {
             accessibilityState={{checked: selected}}
             accessibilityLabel={label}
             onPress={() => onChange(key)}
-            style={[
-              styles.segment,
-              selected && {backgroundColor: theme.raised},
-            ]}>
+            style={styles.segment}>
             <Text
-              numberOfLines={1}
               style={[
-                styles.chipText,
+                styles.segmentText,
+                selected && styles.selectedText,
                 {color: selected ? theme.ink : theme.muted},
               ]}>
               {label}
@@ -186,10 +213,10 @@ export const ActionRow = ({icon, label, onPress, color}) => {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={{color: theme.line}}
+      android_ripple={{color: theme.field}}
       onPress={onPress}
       style={styles.action}>
-      <Icon name={icon} size={22} color={color ?? theme.muted} />
+      <Icon name={icon} color={color ?? theme.muted} />
       <Txt style={styles.fill}>{label}</Txt>
     </Pressable>
   );
@@ -200,17 +227,19 @@ export const Field = React.forwardRef(({style, ...props}, ref) => {
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
+      disableFullscreenUI
       ref={ref}
       placeholderTextColor={theme.muted}
-      selectionColor={theme.accent}
+      selectionColor={theme.ring}
+      cursorColor={theme.ink}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={[
         styles.field,
         {
           color: theme.ink,
-          backgroundColor: theme.surface,
-          borderColor: focused ? theme.accent : theme.surface,
+          backgroundColor: theme.field,
+          borderColor: focused ? theme.ink : theme.field,
         },
         style,
       ]}
@@ -246,13 +275,19 @@ export const Sheet = ({title, onClose, children, footer, scroll = true}) => {
           style={[
             styles.sheet,
             !scroll && styles.fill,
-            {backgroundColor: theme.sheet, paddingBottom: insets.bottom + 12},
+            {backgroundColor: theme.bg, paddingBottom: insets.bottom + 12},
           ]}>
           <View style={styles.sheetHead}>
-            <Txt kind="heading" style={styles.fill}>
+            <Txt kind="title" style={styles.fill}>
               {title}
             </Txt>
-            <IconButton name="close" label="Kapat" onPress={onClose} />
+            <IconButton
+              name="close"
+              label="Kapat"
+              color={theme.muted}
+              weight={2}
+              onPress={onClose}
+            />
           </View>
           {scroll ? (
             <ScrollView
@@ -275,7 +310,7 @@ export const Empty = ({icon, title, text, action, onAction}) => {
   const theme = useTheme();
   return (
     <Appear style={styles.empty}>
-      <Icon name={icon} size={32} color={theme.muted} />
+      {icon && <Icon name={icon} size={32} color={theme.muted} />}
       <Txt kind="heading" style={styles.center}>
         {title}
       </Txt>
@@ -309,8 +344,8 @@ export const Snackbar = ({snack, onHide}) => {
   return (
     <Appear
       key={snack.id}
-      style={[styles.snack, {backgroundColor: theme.snack}]}>
-      <Text style={[styles.snackText, {color: theme.onSnack}]}>
+      style={[styles.snack, {backgroundColor: theme.primary}]}>
+      <Text style={[styles.snackText, {color: theme.onPrimary}]}>
         {snack.text}
       </Text>
       {snack.action && (
@@ -321,7 +356,7 @@ export const Snackbar = ({snack, onHide}) => {
             onHide();
           }}
           style={styles.snackAction}>
-          <Text style={[styles.snackActionText, {color: theme.snackAction}]}>
+          <Text style={[styles.snackActionText, {color: theme.onPrimary}]}>
             {snack.action}
           </Text>
         </Pressable>
@@ -331,113 +366,134 @@ export const Snackbar = ({snack, onHide}) => {
 };
 
 const styles = StyleSheet.create({
-  title: {fontSize: 22, fontWeight: '700', lineHeight: 28},
-  heading: {fontSize: 18, fontWeight: '600', lineHeight: 24},
-  strong: {fontSize: 17, fontWeight: '500', lineHeight: 23},
-  body: {fontSize: 16, lineHeight: 23},
-  label: {fontSize: 14, fontWeight: '500', lineHeight: 20},
-  small: {fontSize: 14, lineHeight: 20},
+  title: {
+    fontFamily: SEMIBOLD,
+    fontSize: 36,
+    lineHeight: 44,
+    letterSpacing: -1.08,
+  },
+  heading: {
+    fontFamily: SEMIBOLD,
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.33,
+  },
+  strong: {fontFamily: SEMIBOLD, fontSize: 19, lineHeight: 26},
+  body: {fontFamily: REGULAR, fontSize: 17, lineHeight: 25},
+  label: {fontFamily: SEMIBOLD, fontSize: 16, lineHeight: 22},
+  small: {fontFamily: REGULAR, fontSize: 16, lineHeight: 22},
   header: {
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    height: 56,
-    paddingRight: 8,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  headerStart: {paddingLeft: 20},
+  headerStart: {paddingLeft: 24},
   iconButton: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  button: {borderRadius: 12, overflow: 'hidden'},
+  button: {borderRadius: 30, overflow: 'hidden'},
   buttonInner: {
-    minHeight: 52,
-    paddingHorizontal: 16,
+    minHeight: 60,
+    paddingHorizontal: 24,
     paddingVertical: 10,
-    gap: 8,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: {fontSize: 16, fontWeight: '600', flexShrink: 1},
+  buttonText: {
+    fontFamily: SEMIBOLD,
+    fontSize: 18,
+    lineHeight: 25,
+    textAlign: 'center',
+  },
+  link: {minHeight: 44, justifyContent: 'center', paddingHorizontal: 16},
+  linkText: {
+    fontFamily: SEMIBOLD,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
   chip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    gap: 6,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  chipText: {fontSize: 15, lineHeight: 20, flexShrink: 1},
-  segments: {flexDirection: 'row', borderRadius: 10, padding: 3},
-  segment: {
-    flex: 1,
-    minHeight: 42,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    alignItems: 'center',
+    minHeight: 44,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 22,
     justifyContent: 'center',
   },
+  chipText: {fontFamily: MEDIUM, fontSize: 16, lineHeight: 22},
+  segments: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 24},
+  segment: {minHeight: 44, justifyContent: 'center'},
+  segmentText: {fontFamily: MEDIUM, fontSize: 17, lineHeight: 24},
+  selectedText: {fontFamily: BOLD},
   action: {
-    minHeight: 52,
-    marginHorizontal: -20,
-    paddingHorizontal: 20,
+    minHeight: 56,
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
     gap: 16,
     flexDirection: 'row',
     alignItems: 'center',
   },
   field: {
-    minHeight: 50,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
+    minHeight: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    fontFamily: MEDIUM,
+    fontSize: 17,
   },
   sheetRoot: {flex: 1, justifyContent: 'flex-end', alignItems: 'center'},
   sheet: {
     width: '100%',
     maxWidth: 640,
     flexShrink: 1,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingTop: 8,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 20,
   },
   sheetHead: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 20,
-    paddingRight: 8,
+    alignItems: 'flex-start',
+    paddingLeft: 24,
+    paddingRight: 12,
+    paddingBottom: 12,
   },
-  sheetBody: {paddingHorizontal: 20, paddingVertical: 8, gap: 12},
+  sheetBody: {paddingHorizontal: 24, paddingVertical: 8, gap: 14},
   sheetFoot: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: 24,
+    paddingTop: 12,
     flexDirection: 'row',
     gap: 8,
   },
   fill: {flex: 1},
   shrink: {flexShrink: 1},
-  empty: {padding: 32, paddingTop: 72, gap: 8, alignItems: 'center'},
+  empty: {padding: 24, paddingTop: 72, gap: 10, alignItems: 'center'},
   center: {textAlign: 'center'},
   snack: {
     position: 'absolute',
-    bottom: 12,
+    bottom: 0,
     left: 16,
     right: 16,
     maxWidth: 608,
-    minHeight: 50,
-    borderRadius: 10,
-    paddingLeft: 16,
+    minHeight: 56,
+    borderRadius: 28,
+    paddingLeft: 24,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  snackText: {flex: 1, fontSize: 15, paddingVertical: 14, paddingRight: 12},
-  snackAction: {minHeight: 48, justifyContent: 'center', paddingHorizontal: 16},
-  snackActionText: {fontSize: 15, fontWeight: '600'},
+  snackText: {
+    flex: 1,
+    fontFamily: REGULAR,
+    fontSize: 16,
+    lineHeight: 22,
+    paddingVertical: 14,
+    paddingRight: 12,
+  },
+  snackAction: {minHeight: 48, justifyContent: 'center', paddingHorizontal: 24},
+  snackActionText: {fontFamily: BOLD, fontSize: 16},
 });

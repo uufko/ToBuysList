@@ -1,39 +1,52 @@
-import React, {memo, useCallback, useEffect, useMemo, useState} from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Animated,
   Pressable,
   ScrollView,
   SectionList,
   Share,
+  StatusBar,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {actions, newList} from '../store/slice';
-import {groupItems, shareText, suggest} from '../logic/lists';
-import {formatMoney, formatQty, itemTotal, sumItems} from '../logic/quantity';
 import {nanoid} from '@reduxjs/toolkit';
+import {actions, newList} from '../store/slice';
+import {formatDue} from '../logic/dates';
+import {hasDue, hasSections} from '../logic/kinds';
+import {detailOf, groupList, shareText, suggest} from '../logic/lists';
+import {formatMoney, formatQty, itemTotal, sumItems} from '../logic/quantity';
 import {
   ActionRow,
   animate,
-  Button,
   Chip,
   Empty,
   Icon,
   IconButton,
+  Link,
   Sheet,
   Txt,
 } from '../ui/kit';
-import {useTheme} from '../ui/theme';
-import {Dot} from './Home';
+import {MEDIUM, REGULAR, SEMIBOLD, toneOf, useTheme} from '../ui/theme';
+import {useToday} from '../ui/useToday';
 import CatalogSheet from './CatalogSheet';
 import ItemSheet from './ItemSheet';
 import ListForm from './ListForm';
+import PlainItemSheet from './PlainItemSheet';
+import SectionsSheet from './SectionsSheet';
 import {page} from './page';
 
-const CheckBox = ({checked}) => {
+const CheckBox = ({checked, tone}) => {
   const theme = useTheme();
   const [scale] = useState(() => new Animated.Value(checked ? 1 : 0));
   useEffect(() => {
@@ -42,93 +55,159 @@ const CheckBox = ({checked}) => {
     return () => animation.stop();
   }, [checked, scale]);
   return (
-    <View
-      style={[styles.box, {borderColor: checked ? theme.line : theme.muted}]}>
+    <View style={[styles.box, {borderColor: checked ? tone.soft : theme.ring}]}>
       <Animated.View
         style={[
           styles.boxFill,
-          {backgroundColor: theme.line, transform: [{scale}]},
+          {backgroundColor: tone.soft, transform: [{scale}]},
         ]}>
-        <Icon name="check" size={16} color={theme.muted} />
+        <Icon name="check" size={16} color={tone.mark} weight={3} />
       </Animated.View>
     </View>
   );
 };
 
-const ItemRow = memo(({item, onToggle, onEdit}) => {
+const labelOf = (item, kind, today) =>
+  kind === 'shopping'
+    ? `${item.name}, ${formatQty(item.qty, item.unit)}`
+    : [
+        item.name,
+        hasDue(kind) && item.due && formatDue(item.due, today),
+        hasDue(kind) &&
+          !item.done &&
+          item.due &&
+          item.due < today &&
+          'tarihi geçti',
+        item.note,
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+const ItemRow = memo(({item, kind, tone, today, onToggle, onEdit}) => {
   const theme = useTheme();
-  const total = itemTotal(item);
-  const amount = formatQty(item.qty, item.unit);
+  const shopping = kind === 'shopping';
+  const {right, below, late} = detailOf(item, kind, today);
+  const total = shopping && !item.done ? itemTotal(item) : 0;
+  const color = item.done ? theme.muted : theme.ink;
+  const edit = () => onEdit(item);
   return (
-    <View style={[page.row, {borderColor: theme.line}]}>
+    <View style={styles.item}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{checked: item.done}}
-        accessibilityLabel={`${item.name}, ${amount}`}
-        android_ripple={{color: theme.line}}
+        accessibilityLabel={labelOf(item, kind, today)}
+        accessibilityActions={[{name: 'edit', label: 'Düzenle'}]}
+        onAccessibilityAction={event =>
+          event.nativeEvent.actionName === 'edit' && edit()
+        }
+        android_ripple={{color: theme.field}}
         onPress={() => onToggle(item.id)}
-        style={styles.itemMain}>
-        <CheckBox checked={item.done} />
+        onLongPress={edit}
+        style={[styles.itemMain, item.done && styles.itemDone]}>
+        <CheckBox checked={item.done} tone={tone} />
         <View style={page.fill}>
           <Txt
             style={[styles.itemName, item.done && styles.struck]}
-            color={item.done ? theme.muted : theme.ink}>
+            color={color}>
             {item.name}
           </Txt>
-          {total > 0 && !item.done && (
-            <Txt kind="small">{formatMoney(total)}</Txt>
+          {below !== '' && (
+            <Txt style={styles.below} color={theme.muted}>
+              {below}
+            </Txt>
           )}
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.name} ürününü düzenle`}
-        android_ripple={{color: theme.line}}
-        onPress={() => onEdit(item)}
-        style={styles.edit}>
-        <Txt color={theme.muted}>
-          {item.unit === 'adet' ? amount.replace(' adet', '') : amount}
-        </Txt>
-      </Pressable>
+      {(right !== '' || total > 0) && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${item.name} ${
+            shopping ? 'ürününü' : 'maddesini'
+          } düzenle`}
+          android_ripple={{color: theme.field}}
+          onPress={edit}
+          style={styles.edit}>
+          {total > 0 && (
+            <Txt kind="small" color={theme.muted}>
+              {formatMoney(total)}
+            </Txt>
+          )}
+          <Txt
+            kind="small"
+            color={late ? theme.error : shopping ? color : theme.muted}
+            style={[
+              styles.right,
+              shopping && !item.done && styles.qty,
+              late && styles.late,
+            ]}>
+            {right}
+          </Txt>
+        </Pressable>
+      )}
     </View>
   );
 });
 
-const AddBar = ({list, onCatalog, keyboard}) => {
+const AddBar = ({list, tone, onCatalog, onFinish, keyboard}) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
+  const {height} = useWindowDimensions();
+  const input = useRef(null);
   const catalog = useSelector(state => state.shop.catalog);
   const [text, setText] = useState('');
+  const shopping = list.kind === 'shopping';
+  const sections = hasSections(list.kind) ? list.sections : [];
+  // Yeni maddenin gideceği bölüm; bölüm silindiyse ilki.
+  const [chosen, setChosen] = useState(sections[0]?.id ?? null);
+  const target =
+    chosen === null || sections.some(x => x.id === chosen)
+      ? sections.length
+        ? chosen
+        : null
+      : sections[0]?.id ?? null;
   // Yalnızca son yazılan ürün aranır: "süt, ekm" -> "ekm".
   const query = text.split(/[,;]/).pop();
   const options = useMemo(
-    () => suggest(catalog, list.items, query),
-    [catalog, list.items, query],
+    () => (shopping ? suggest(catalog, list.items, query) : []),
+    [shopping, catalog, list.items, query],
   );
-  // Öneriler yalnızca ürün eklerken görünür, alışverişte yer kaplamaz.
+  // Öneriler yalnızca eklerken görünür, işaretlerken yer kaplamaz.
   const adding = keyboard || text !== '' || list.items.length === 0;
+  // Yatay telefonda klavye açıkken şeride yer kalmaz.
+  const strip =
+    adding &&
+    options.length + sections.length > 0 &&
+    !(keyboard && height < 480);
   const add = value => {
     if (value.trim()) {
-      dispatch(actions.addItems(list.id, value));
+      dispatch(actions.addItems(list.id, value, undefined, target));
       setText('');
     }
   };
+  const filled = text.trim() !== '';
+  const paddingBottom = keyboard ? 8 : Math.max(insets.bottom + 4, 28);
+  const label = shopping ? 'Ürün ekle' : 'Madde ekle';
   return (
     <View
-      style={[
-        styles.addBar,
-        {
-          backgroundColor: theme.bg,
-          paddingBottom: 8 + (keyboard ? 0 : insets.bottom),
-        },
-      ]}>
-      {adding && options.length > 0 && (
+      style={{
+        paddingBottom,
+      }}>
+      {onFinish && !adding && (
+        <Link
+          label="Alışverişi bitir"
+          color={tone.mark}
+          onPress={onFinish}
+          style={styles.finish}
+        />
+      )}
+      {strip && (
         <ScrollView
           horizontal
           keyboardShouldPersistTaps="always"
           showsHorizontalScrollIndicator={false}
-          accessibilityLabel="Öneriler"
+          accessibilityLabel={shopping ? 'Öneriler' : 'Eklenecek bölüm'}
+          style={styles.strip}
           contentContainerStyle={styles.options}>
           {options.map(name => (
             <Chip
@@ -139,38 +218,50 @@ const AddBar = ({list, onCatalog, keyboard}) => {
               }
             />
           ))}
+          {sections.length > 0 &&
+            [...sections, {id: null, name: 'Bölümsüz'}].map(section => (
+              <Chip
+                key={section.id ?? 'yok'}
+                label={section.name}
+                selected={section.id === target}
+                onPress={() => setChosen(section.id)}
+              />
+            ))}
         </ScrollView>
       )}
-      <View style={styles.inputArea}>
-        <View style={[styles.input, {backgroundColor: theme.surface}]}>
+      <View style={[page.column, styles.inputArea]}>
+        <View style={[styles.input, {backgroundColor: theme.field}]}>
           <TextInput
+            disableFullscreenUI
+            ref={input}
             value={text}
             onChangeText={setText}
             onSubmitEditing={() => add(text)}
             submitBehavior="submit"
             returnKeyType="done"
-            placeholder="Ürün ekle"
+            placeholder={label}
             placeholderTextColor={theme.muted}
-            selectionColor={theme.accent}
-            accessibilityLabel="Ürün ekle"
+            selectionColor={theme.ring}
+            cursorColor={theme.ink}
+            accessibilityLabel={label}
             maxLength={300}
             style={[styles.inputText, {color: theme.ink}]}
           />
-          {text.trim() ? (
-            <IconButton
-              name="plus"
-              label="Listeye ekle"
-              color={theme.accent}
-              onPress={() => add(text)}
-            />
-          ) : (
-            <IconButton
-              name="catalog"
-              label="Ürünlerim"
-              color={theme.muted}
-              onPress={onCatalog}
-            />
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              shopping && !filled ? 'Ürünlerim' : 'Listeye ekle'
+            }
+            onPress={() =>
+              filled
+                ? add(text)
+                : shopping
+                ? onCatalog()
+                : input.current?.focus()
+            }
+            style={[styles.add, {backgroundColor: tone.solid}]}>
+            <Icon name="plus" size={22} color="#FFFFFF" weight={2.4} />
+          </Pressable>
         </View>
       </View>
     </View>
@@ -197,32 +288,41 @@ const Menu = ({rows, title, onClose}) => (
 
 const Content = ({list, go, notify, keyboard}) => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const dispatch = useDispatch();
+  const today = useToday();
   const lists = useSelector(state => state.shop.lists);
   const [sheet, setSheet] = useState(null);
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState(null);
   const [hideDone, setHideDone] = useState(false);
 
+  const shopping = list.kind === 'shopping';
+  const tone = useMemo(() => toneOf(list.color, theme), [list.color, theme]);
   const {sections, done} = useMemo(
-    () => groupItems(list.items, query ?? ''),
-    [list.items, query],
+    () => groupList(list, query ?? ''),
+    [list, query],
   );
   const doneCount = list.items.filter(item => item.done).length;
   const count = list.items.length;
   const priced = list.items.filter(item => item.price !== null).length;
-  const total = sumItems(list.items);
-  const allDone = count > 0 && doneCount === count;
+  const total = shopping ? sumItems(list.items) : 0;
+  const searching = query !== null;
+  // Yazarken ve yatay telefonda başlık tek satıra iner, maddelere yer kalır.
+  const compact = searching || window.height < 480 || keyboard;
+  const doneTitle = shopping ? 'Alınanlar' : 'Tamamlananlar';
+  const noun = shopping ? 'ürün' : 'madde';
 
   const data = useMemo(
     () =>
       done.length
         ? [
             ...sections,
-            {key: 'done', title: 'Alınanlar', data: hideDone ? [] : done},
+            {key: 'done', title: doneTitle, data: hideDone ? [] : done},
           ]
         : sections,
-    [sections, done, hideDone],
+    [sections, done, hideDone, doneTitle],
   );
 
   const toggle = useCallback(
@@ -245,6 +345,19 @@ const Content = ({list, go, notify, keyboard}) => {
       dispatch(actions.restoreItem({listId: list.id, item, index})),
     );
   };
+  const saveItem = item => {
+    dispatch(actions.updateItem({listId: list.id, item}));
+    setEditing(null);
+  };
+  const removeDone = () => {
+    const rows = list.items
+      .map((item, index) => ({item, index}))
+      .filter(({item}) => item.done);
+    dispatch(actions.removeDone(list.id));
+    notify(`${rows.length} madde silindi`, 'Geri al', () =>
+      dispatch(actions.restoreItems({listId: list.id, rows})),
+    );
+  };
   const removeList = () => {
     const index = lists.findIndex(x => x.id === list.id);
     dispatch(actions.removeList(list.id));
@@ -254,7 +367,7 @@ const Content = ({list, go, notify, keyboard}) => {
     );
   };
   const copyList = () => {
-    const copy = newList(`${list.name} (kopya)`, list.color, list.items);
+    const copy = newList(`${list.name} (kopya)`, list.color, list.items, list);
     dispatch(actions.createList(copy));
     go({name: 'list', id: copy.id});
     notify('Liste kopyalandı');
@@ -266,153 +379,197 @@ const Content = ({list, go, notify, keyboard}) => {
 
   return (
     <View style={page.fill}>
-      <View style={styles.bar}>
-        <IconButton
-          name="back"
-          label="Listelerime dön"
-          onPress={() => go({name: 'home'})}
-        />
-        {query === null ? (
-          <View style={styles.name}>
-            <Dot color={list.color} />
-            <Txt kind="heading" numberOfLines={1} style={styles.shrink}>
+      <StatusBar barStyle="light-content" />
+      <View
+        style={[
+          styles.head,
+          compact && styles.compactHead,
+          {
+            backgroundColor: tone.solid,
+            paddingTop: Math.max(insets.top, compact ? 24 : 36),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}>
+        <View style={[page.column, styles.bar]}>
+          <IconButton
+            name="back"
+            label="Listelerime dön"
+            color="#FFFFFF"
+            weight={2}
+            onPress={() => go({name: 'home'})}
+          />
+          {searching ? (
+            <TextInput
+              disableFullscreenUI
+              autoFocus
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Listede ara"
+              placeholderTextColor={tone.pale}
+              selectionColor={tone.ring}
+              cursorColor="#FFFFFF"
+              accessibilityLabel="Listede ara"
+              style={styles.search}
+            />
+          ) : (
+            <View style={page.fill}>
+              {compact && (
+                <Txt
+                  kind="strong"
+                  accessibilityRole="header"
+                  color="#FFFFFF"
+                  numberOfLines={1}>
+                  {list.name}
+                </Txt>
+              )}
+            </View>
+          )}
+          {count > 0 && (
+            <IconButton
+              name={searching ? 'close' : 'search'}
+              label={searching ? 'Aramayı kapat' : 'Listede ara'}
+              color="#FFFFFF"
+              weight={2}
+              onPress={() => setQuery(searching ? null : '')}
+            />
+          )}
+          <IconButton
+            name="more"
+            label="Liste seçenekleri"
+            color="#FFFFFF"
+            onPress={() => setSheet('menu')}
+          />
+        </View>
+        {!compact && (
+          <View style={[page.column, styles.about]}>
+            <Txt
+              accessibilityRole="header"
+              color="#FFFFFF"
+              style={styles.title}>
               {list.name}
             </Txt>
+            <View style={styles.totals}>
+              <Txt kind="small" color={tone.pale}>
+                {count === 0
+                  ? 'Henüz madde yok'
+                  : `${doneCount} / ${count} ${
+                      shopping ? 'alındı' : 'tamamlandı'
+                    }`}
+              </Txt>
+              {total > 0 && (
+                <Txt kind="label" color="#FFFFFF">
+                  {priced < count ? 'En az' : 'Tahmini'} {formatMoney(total)}
+                </Txt>
+              )}
+            </View>
           </View>
-        ) : (
-          <TextInput
-            autoFocus
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Listede ara"
-            placeholderTextColor={theme.muted}
-            selectionColor={theme.accent}
-            accessibilityLabel="Listede ara"
-            style={[styles.search, {color: theme.ink}]}
-          />
         )}
-        {count > 0 && (
-          <IconButton
-            name={query === null ? 'search' : 'close'}
-            label={query === null ? 'Listede ara' : 'Aramayı kapat'}
-            color={theme.muted}
-            onPress={() => setQuery(query === null ? '' : null)}
-          />
-        )}
-        <IconButton
-          name="more"
-          label="Liste seçenekleri"
-          color={theme.muted}
-          onPress={() => setSheet('menu')}
+      </View>
+      <View
+        style={[
+          page.fill,
+          {paddingLeft: insets.left, paddingRight: insets.right},
+        ]}>
+        <SectionList
+          sections={data}
+          keyExtractor={item => item.id}
+          stickySectionHeadersEnabled={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[page.content, styles.list]}
+          ListEmptyComponent={
+            query ? (
+              <Empty icon="search" title={`Bu listede öyle bir ${noun} yok`} />
+            ) : shopping ? (
+              <Empty
+                title="Ne alacaksın?"
+                text="Virgülle ayırıp hepsini bir kerede yazabilirsin."
+              />
+            ) : (
+              <Empty
+                title="İlk maddeyi yaz"
+                text="Düzenlemek için maddeye uzun bas."
+              />
+            )
+          }
+          renderSectionHeader={({section}) =>
+            section.key === 'done' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{expanded: !hideDone}}
+                accessibilityLabel={`${doneTitle}, ${done.length} ${noun}`}
+                onPress={() => setHideDone(!hideDone)}
+                style={styles.doneHead}>
+                <Txt
+                  color={theme.muted}
+                  style={[styles.sectionTitle, page.fill]}>
+                  {doneTitle}
+                  {hideDone ? ` (${done.length})` : ''}
+                </Txt>
+                <Icon
+                  name={hideDone ? 'next' : 'down'}
+                  size={18}
+                  weight={2}
+                  color={theme.muted}
+                />
+              </Pressable>
+            ) : section.title ? (
+              <Txt
+                accessibilityRole="header"
+                color={tone.mark}
+                style={[styles.sectionTitle, styles.sectionGap]}>
+                {section.title}
+              </Txt>
+            ) : null
+          }
+          renderItem={({item}) => (
+            <ItemRow
+              item={item}
+              kind={list.kind}
+              tone={tone}
+              today={today}
+              onToggle={toggle}
+              onEdit={setEditing}
+            />
+          )}
+        />
+        <AddBar
+          keyboard={keyboard}
+          list={list}
+          tone={tone}
+          onCatalog={() => setSheet('catalog')}
+          onFinish={shopping && doneCount > 0 && !searching ? finish : null}
         />
       </View>
-      {count > 0 && (
-        <View style={styles.summary}>
-          <View style={styles.totals}>
-            <Txt kind="small" style={page.fill}>
-              {doneCount} / {count} alındı
-            </Txt>
-            {total > 0 && (
-              <Txt kind="label" color={theme.ink}>
-                {priced < count ? 'En az' : 'Tahmini'} {formatMoney(total)}
-              </Txt>
-            )}
-          </View>
-          {/* Başlığın ayraç çizgisi ilerlemeyi de gösterir. */}
-          <View style={[styles.track, {backgroundColor: theme.line}]}>
-            <View
-              style={[
-                styles.progress,
-                {
-                  backgroundColor: theme.accent,
-                  width: `${(doneCount / count) * 100}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
-      )}
-      <SectionList
-        sections={data}
-        keyExtractor={item => item.id}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={page.content}
-        ListEmptyComponent={
-          query ? (
-            <Empty icon="search" title="Bu listede öyle bir ürün yok" />
-          ) : (
-            <Empty
-              icon="basket"
-              title="Ne alacaksın?"
-              text="Virgülle ayırıp hepsini bir kerede yazabilirsin."
-            />
-          )
-        }
-        renderSectionHeader={({section}) =>
-          section.key === 'done' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{expanded: !hideDone}}
-              accessibilityLabel={`Alınanlar, ${done.length} ürün`}
-              onPress={() => setHideDone(!hideDone)}
-              style={styles.sectionHead}>
-              <Txt kind="label" style={page.fill}>
-                Alınanlar ({done.length})
-              </Txt>
-              <Icon
-                name={hideDone ? 'chevron' : 'down'}
-                size={20}
-                color={theme.muted}
-              />
-            </Pressable>
-          ) : (
-            <Txt
-              kind="label"
-              accessibilityRole="header"
-              style={styles.sectionTitle}>
-              {section.title}
-            </Txt>
-          )
-        }
-        renderItem={({item}) => (
-          <ItemRow item={item} onToggle={toggle} onEdit={setEditing} />
-        )}
-        ListFooterComponent={
-          doneCount > 0 && !query ? (
-            <View style={styles.finish}>
-              <Button
-                quiet={!allDone}
-                label="Alışverişi bitir"
-                onPress={finish}
-              />
-            </View>
-          ) : null
-        }
-      />
-      <AddBar
-        keyboard={keyboard}
-        list={list}
-        onCatalog={() => setSheet('catalog')}
-      />
 
-      {editing && (
-        <ItemSheet
-          item={editing}
-          onClose={() => setEditing(null)}
-          onDelete={() => removeItem(editing)}
-          onSave={item => {
-            dispatch(actions.updateItem({listId: list.id, item}));
-            setEditing(null);
-          }}
-        />
-      )}
+      {editing &&
+        (shopping ? (
+          <ItemSheet
+            item={editing}
+            onClose={() => setEditing(null)}
+            onDelete={() => removeItem(editing)}
+            onSave={saveItem}
+          />
+        ) : (
+          <PlainItemSheet
+            item={editing}
+            list={list}
+            today={today}
+            onClose={() => setEditing(null)}
+            onDelete={() => removeItem(editing)}
+            onSave={saveItem}
+          />
+        ))}
       {sheet === 'catalog' && (
         <CatalogSheet list={list} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'sections' && (
+        <SectionsSheet list={list} onClose={() => setSheet(null)} />
       )}
       {sheet === 'edit' && (
         <ListForm
           title="Listeyi düzenle"
+          action="Kaydet"
           initial={list}
           onClose={() => setSheet(null)}
           onSave={changes => {
@@ -428,12 +585,27 @@ const Content = ({list, go, notify, keyboard}) => {
           rows={[
             count > 0 && ['share', 'Listeyi paylaş', share],
             count > 0 && ['copy', 'Listeyi kopyala', copyList],
-            ['edit', 'Adını ve rengini değiştir', () => setSheet('edit')],
+            lists[0].id !== list.id && [
+              'top',
+              'Başa al',
+              () => {
+                dispatch(actions.moveToTop(list.id));
+                notify(`${list.name} başa alındı`);
+              },
+            ],
+            ['edit', 'Listeyi düzenle', () => setSheet('edit')],
+            hasSections(list.kind) && [
+              'sections',
+              'Bölümleri düzenle',
+              () => setSheet('sections'),
+            ],
             doneCount > 0 && [
               'replay',
               'Tüm işaretleri kaldır',
               () => dispatch(actions.uncheckAll(list.id)),
             ],
+            doneCount > 0 &&
+              !shopping && ['check', 'Tamamlananları sil', removeDone],
             ['trash', 'Listeyi sil', removeList],
           ].filter(Boolean)}
         />
@@ -448,86 +620,105 @@ const ListScreen = ({id, ...props}) => {
 };
 
 const styles = StyleSheet.create({
-  bar: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    height: 56,
-    paddingRight: 8,
+  head: {
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingBottom: 22,
+  },
+  compactHead: {paddingBottom: 6},
+  bar: {paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center'},
+  about: {paddingHorizontal: 24, paddingTop: 4, gap: 8},
+  title: {
+    fontFamily: SEMIBOLD,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.8,
+  },
+  totals: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 12,
   },
-  name: {flex: 1, gap: 10, flexDirection: 'row', alignItems: 'center'},
-  shrink: {flexShrink: 1},
-  search: {flex: 1, fontSize: 17, minHeight: 48},
-  summary: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    gap: 10,
-  },
-  totals: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  track: {height: 2, borderRadius: 1, overflow: 'hidden'},
-  progress: {height: 2},
-  sectionHead: {
+  search: {
+    flex: 1,
     minHeight: 48,
-    marginTop: 16,
+    color: '#FFFFFF',
+    fontFamily: MEDIUM,
+    fontSize: 18,
+  },
+  list: {paddingTop: 6},
+  sectionTitle: {fontFamily: SEMIBOLD, fontSize: 14, lineHeight: 20},
+  sectionGap: {paddingTop: 12},
+  doneHead: {
+    minHeight: 44,
+    paddingTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  sectionTitle: {paddingTop: 20, paddingBottom: 2},
+  item: {flexDirection: 'row', alignItems: 'stretch'},
   itemMain: {
     flex: 1,
-    minHeight: 58,
-    paddingVertical: 10,
+    minHeight: 52,
+    paddingVertical: 6,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  itemName: {fontSize: 17, lineHeight: 23},
-  struck: {textDecorationLine: 'line-through'},
+  itemDone: {minHeight: 46},
+  itemName: {fontFamily: MEDIUM, fontSize: 19, lineHeight: 26},
+  struck: {
+    fontFamily: REGULAR,
+    fontSize: 18,
+    textDecorationLine: 'line-through',
+  },
+  below: {fontSize: 15, lineHeight: 21},
   box: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    borderWidth: 1.5,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   boxFill: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   edit: {
-    minWidth: 64,
-    minHeight: 58,
+    minWidth: 48,
+    maxWidth: '50%',
     paddingLeft: 12,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
+    gap: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
-  finish: {paddingTop: 20},
-  addBar: {paddingTop: 8, gap: 8},
-  options: {gap: 8, paddingHorizontal: 20, paddingVertical: 4},
+  right: {textAlign: 'right'},
+  qty: {minWidth: 48, fontFamily: SEMIBOLD},
+  late: {fontFamily: SEMIBOLD},
+  finish: {alignSelf: 'center', marginBottom: 4},
+  strip: {flexGrow: 0},
+  options: {gap: 8, paddingHorizontal: 24, paddingVertical: 8},
+  inputArea: {paddingHorizontal: 16},
   input: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    minHeight: 50,
-    paddingLeft: 16,
-    borderRadius: 12,
+    minHeight: 60,
+    paddingLeft: 24,
+    paddingRight: 8,
+    borderRadius: 30,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  inputText: {flex: 1, fontSize: 16, minHeight: 50},
-  inputArea: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
+  inputText: {flex: 1, minHeight: 56, fontFamily: MEDIUM, fontSize: 18},
+  add: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

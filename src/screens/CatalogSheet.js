@@ -57,7 +57,6 @@ const CatalogSheet = ({list, onClose}) => {
         )}
         {deleted && (
           <Chip
-            icon="replay"
             label={`${deleted.name} silindi, geri al`}
             onPress={() => {
               dispatch(actions.restoreProduct(deleted));
@@ -80,7 +79,7 @@ const CatalogSheet = ({list, onClose}) => {
         renderItem={({item}) => {
           const current = onList.get(keyOf(item.name));
           return (
-            <View style={[page.row, styles.row, {borderColor: theme.line}]}>
+            <View style={[page.row, styles.row]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}${
@@ -89,19 +88,17 @@ const CatalogSheet = ({list, onClose}) => {
                     : ''
                 }`}
                 accessibilityHint="Listeye ekler"
-                android_ripple={{color: theme.line}}
+                android_ripple={{color: theme.field}}
                 onPress={() => dispatch(actions.addItems(list.id, item.name))}
                 style={styles.product}>
                 <Txt style={page.fill}>{item.name}</Txt>
                 {current && (
-                  <Txt kind="label" color={theme.accent}>
-                    {formatQty(current.qty, current.unit)}
-                  </Txt>
+                  <Txt kind="label">{formatQty(current.qty, current.unit)}</Txt>
                 )}
               </Pressable>
               <IconButton
                 name="close"
-                size={18}
+                size={20}
                 label={`${item.name} ürününü ürünlerimden sil`}
                 color={theme.muted}
                 onPress={() => {
@@ -118,8 +115,8 @@ const CatalogSheet = ({list, onClose}) => {
 };
 
 const styles = StyleSheet.create({
-  head: {paddingHorizontal: 20, paddingVertical: 8, gap: 10},
-  row: {marginLeft: 20, marginRight: 0, paddingRight: 8},
+  head: {paddingHorizontal: 24, paddingVertical: 8, gap: 12},
+  row: {paddingLeft: 24, paddingRight: 12},
   product: {
     flex: 1,
     minHeight: 54,

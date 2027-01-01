@@ -28,7 +28,6 @@ const Content = ({failed, retry}) => {
         <View style={[styles.center, {backgroundColor: theme.bg}]}>
           {failed && (
             <Empty
-              icon="close"
               title="Listelerin okunamadı"
               text="Kayıtlarına dokunulmadı."
               action="Yeniden dene"

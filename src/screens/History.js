@@ -5,9 +5,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {actions, newList} from '../store/slice';
 import {formatDate} from '../logic/lists';
 import {formatMoney, formatQty, sumItems} from '../logic/quantity';
-import {Button, Empty, Header, IconButton, Txt} from '../ui/kit';
-import {useTheme} from '../ui/theme';
-import {Dot} from './Home';
+import {Empty, Header, IconButton, Link, Txt} from '../ui/kit';
+import {toneOf, useTheme} from '../ui/theme';
 import {page} from './page';
 
 const History = ({go, notify}) => {
@@ -30,12 +29,17 @@ const History = ({go, notify}) => {
   };
 
   return (
-    <View style={page.fill}>
+    <View
+      style={[
+        page.fill,
+        {paddingLeft: insets.left, paddingRight: insets.right},
+      ]}>
       <Header
         title="Geçmiş"
         left={
           <IconButton
             name="back"
+            weight={2}
             label="Listelerime dön"
             onPress={() => go({name: 'home'})}
           />
@@ -62,18 +66,25 @@ const History = ({go, notify}) => {
             .filter(Boolean)
             .join(' · ');
           return (
-            <View style={[styles.entry, {borderColor: theme.line}]}>
+            <View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{expanded: open}}
                 accessibilityLabel={`${entry.name}, ${info}`}
-                android_ripple={{color: theme.line}}
+                android_ripple={{color: theme.field}}
                 onPress={() => setOpenId(open ? null : entry.id)}
                 style={styles.head}>
-                <Dot color={entry.color} />
+                <View
+                  style={[
+                    styles.dot,
+                    {backgroundColor: toneOf(entry.color, theme).mark},
+                  ]}
+                />
                 <View style={page.fill}>
                   <Txt kind="strong">{entry.name}</Txt>
-                  <Txt kind="small">{info}</Txt>
+                  <Txt kind="small" color={theme.muted}>
+                    {info}
+                  </Txt>
                 </View>
               </Pressable>
               {open && (
@@ -84,9 +95,8 @@ const History = ({go, notify}) => {
                       .join(', ')}
                   </Txt>
                   <View style={styles.actions}>
-                    <Button
-                      quiet
-                      icon="replay"
+                    <Link
+                      style={styles.reuse}
                       label="Yeniden liste yap"
                       onPress={() => reuse(entry)}
                     />
@@ -108,17 +118,19 @@ const History = ({go, notify}) => {
 };
 
 const styles = StyleSheet.create({
-  entry: {borderBottomWidth: StyleSheet.hairlineWidth},
+  dot: {width: 12, height: 12, borderRadius: 6},
+  reuse: {paddingLeft: 0},
   head: {
-    minHeight: 72,
+    minHeight: 76,
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
     paddingVertical: 12,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  body: {paddingLeft: 24, paddingBottom: 8, gap: 4},
+  body: {paddingLeft: 26, paddingBottom: 12, gap: 4},
   actions: {
-    marginLeft: -16,
     marginRight: -12,
     flexDirection: 'row',
     alignItems: 'center',

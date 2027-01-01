@@ -3,5 +3,5 @@ module.exports = {
         ios:{},
         android:{}
     },
-    assets:['./assets/fonts/'],// npx react-native-asset
+    assets:['./src/assets/fonts/'],// npx react-native-asset
 }

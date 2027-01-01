@@ -31,19 +31,33 @@ const press = async label => {
   await wait();
 };
 const field = label =>
-  app.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === label);
+  app.root
+    .findAllByType(TextInput)
+    .find(n => n.props.accessibilityLabel === label);
 const type = (label, text) =>
   act(async () => field(label).props.onChangeText(text));
-const add = async text => {
-  await type('Ürün ekle', text);
+const add = async (text, label = 'Ürün ekle') => {
+  await type(label, text);
   await press('Listeye ekle');
+};
+const KIND = {
+  simple: 'Sade liste, Yalnızca maddeler ve bölümler',
+  todo: 'Yapılacaklar, Maddelere tarih eklenir',
+  shopping: 'Alışveriş, Miktar, fiyat ve reyonlar',
+  trip: 'Yolculuk, Hazır bölümlerle başlar',
+};
+const create = async (name, kind) => {
+  await press('Yeni liste');
+  await type('Liste adı', name);
+  await press(KIND[kind]);
+  await press('Listeyi oluştur');
 };
 const start = async () => {
   await open();
-  await press('Yeni liste');
-  await type('Liste adı', 'Pazar');
-  await press('Kaydet');
+  await create('Pazar', 'shopping');
 };
+const labels = text =>
+  app.root.findAll(n => n.props.accessibilityLabel === text).length;
 
 beforeEach(() => AsyncStorage.clear());
 afterEach(async () => {
@@ -58,7 +72,7 @@ test('liste kurulur, ürünler eklenir, alınır ve alışveriş biter', async (
   expect(has('0 / 2 alındı')).toBe(true);
   await press('Elma, 2 kg');
   expect(has('1 / 2 alındı')).toBe(true);
-  expect(has('Alınanlar (1)')).toBe(true);
+  expect(labels('Alınanlar, 1 ürün') > 0).toBe(true);
   await press('Alışverişi bitir');
   expect(has('0 / 1 alındı')).toBe(true);
   await press('Geri al');
@@ -66,7 +80,7 @@ test('liste kurulur, ürünler eklenir, alınır ve alışveriş biter', async (
   await press('Alışverişi bitir');
   await press('Listelerime dön');
   expect(
-    app.root.findAll(n => n.props.accessibilityLabel === 'Pazar, 1 ürün kaldı'),
+    app.root.findAll(n => n.props.accessibilityLabel === 'Pazar, 1 kaldı'),
   ).not.toHaveLength(0);
   await press('Geçmiş alışverişler');
   expect(has('1 ürün')).toBe(true);
@@ -112,9 +126,13 @@ test('ürün ve liste silme geri alınır, liste paylaşılır ve kopyalanır', 
   expect(has('Pazar (kopya)')).toBe(true);
   await press('Liste seçenekleri');
   await press('Listeyi sil');
-  expect(app.root.findAll(n => n.props.accessibilityLabel === 'Pazar (kopya), 1 ürün kaldı')).toHaveLength(0);
+  expect(
+    app.root.findAll(
+      n => n.props.accessibilityLabel === 'Pazar (kopya), 1 kaldı',
+    ),
+  ).toHaveLength(0);
   await press('Geri al');
-  await press('Pazar (kopya), 1 ürün kaldı');
+  await press('Pazar (kopya), 1 kaldı');
   expect(has('0 / 1 alındı')).toBe(true);
 });
 
@@ -125,7 +143,7 @@ test('ürünlerim: ekler, siler ve geri alır', async () => {
     ['number', '[2]'],
   ]);
   await open();
-  await press('Alınacaklar, 1 ürün kaldı');
+  await press('Alınacaklar, 1 kaldı');
   await press('Ürünlerim');
   await press('Bal');
   await press('Bal, listede 1 adet');
@@ -150,4 +168,96 @@ test('okuma hatasında yeniden denenebilir', async () => {
   expect(has('Listelerin okunamadı')).toBe(true);
   await press('Yeniden dene');
   expect(has('İlk listeni oluştur')).toBe(true);
+});
+
+test('ad boşken liste oluşmaz', async () => {
+  await open();
+  await press('Yeni liste');
+  await press('Listeyi oluştur');
+  expect(field('Liste adı')).toBeDefined();
+  await press('Vazgeç');
+  expect(has('İlk listeni oluştur')).toBe(true);
+});
+
+test('yapılacaklar: tarih seçilir, tamamlananlar silinir ve geri alınır', async () => {
+  await open();
+  await create('İşler', 'todo');
+  await add('3 film izle', 'Madde ekle');
+  await add('fatura, kira', 'Madde ekle');
+  expect(has('3 film izle')).toBe(true);
+  expect(has('Fatura, kira')).toBe(true);
+  expect(has('Alışverişi bitir')).toBe(false);
+
+  const row = app.root.findAll(
+    n => n.props.onLongPress && n.props.accessibilityLabel === 'Fatura, kira',
+  )[0];
+  await act(async () => row.props.onLongPress());
+  await press('Yarın');
+  await type('Not', 'banka');
+  await press('Kaydet');
+  // Tarihli madde öne geçer.
+  const all = texts(app.toJSON()).join('|');
+  expect(all.indexOf('Fatura, kira')).toBeLessThan(all.indexOf('3 film izle'));
+  await press('Fatura, kira maddesini düzenle');
+  await press('Tarihi kaldır');
+  await press('Kaydet');
+  expect(labels('Fatura, kira, banka')).toBeGreaterThan(0);
+
+  await press('3 film izle');
+  expect(has('1 / 2 tamamlandı')).toBe(true);
+  await press('Liste seçenekleri');
+  await press('Tamamlananları sil');
+  expect(has('0 / 1 tamamlandı')).toBe(true);
+  await press('Geri al');
+  expect(has('1 / 2 tamamlandı')).toBe(true);
+});
+
+test('yolculuk: bölüme eklenir, bölüm silinip geri alınır', async () => {
+  await open();
+  await create('Tatil', 'trip');
+  ['Belgeler', 'Çanta', 'Evden çıkmadan'].forEach(name =>
+    expect(has(name)).toBe(true),
+  );
+  await press('Çanta');
+  await add('mayo', 'Madde ekle');
+  await press('Liste seçenekleri');
+  await press('Bölümleri düzenle');
+  await press('Çanta bölümünü sil');
+  expect(labels('Mayo')).toBeGreaterThan(0);
+  await press('Çanta silindi, geri al');
+  await type('Yeni bölüm', 'Yolda');
+  await press('Bölüm ekle');
+  await press('Kapat');
+  expect(has('Yolda')).toBe(true);
+});
+
+test('tür değişince bilgiler durur; başa alınan liste büyük kart olur', async () => {
+  await start();
+  await add('2 kg elma');
+  await press('Liste seçenekleri');
+  await press('Listeyi düzenle');
+  await press(KIND.simple);
+  await press('Kaydet');
+  expect(has('0 / 1 tamamlandı')).toBe(true);
+  expect(has('2 kg')).toBe(false);
+  await press('Liste seçenekleri');
+  await press('Listeyi düzenle');
+  await press(KIND.shopping);
+  await press('Kaydet');
+  expect(labels('Elma, 2 kg')).toBeGreaterThan(0);
+  await press('Listelerime dön');
+
+  await create('Boş', 'simple');
+  await press('Listelerime dön');
+  expect(labels('Elma, 2 kg')).toBe(0);
+  await press('Pazar, 1 kaldı');
+  await press('Liste seçenekleri');
+  await press('Başa al');
+  await press('Listelerime dön');
+  // Büyük karttaki madde buradan işaretlenir ve geri alınır.
+  await press('Elma, 2 kg');
+  expect(labels('Pazar, Tamamlandı')).toBeGreaterThan(0);
+  await press('Geri al');
+  expect(labels('Pazar, 1 kaldı')).toBeGreaterThan(0);
+  expect(labels('Boş, Henüz madde yok')).toBeGreaterThan(0);
 });
