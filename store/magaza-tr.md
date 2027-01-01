@@ -1,41 +1,42 @@
-# Play Store metinleri: Alışveriş Listesi 2.0.0
+# Play Store metinleri: Listelerim 2.0.0
 
-**Uygulama adı (30):** Alışveriş Listesi
+**Uygulama adı (30):** Listelerim
 
-**Kısa açıklama (80):** Market listeni saniyeler içinde yaz, reyon reyon al, tutarı önceden gör.
+**Kısa açıklama (80):** Yapılacaklar, alışveriş, yolculuk: her listen için sade ve renkli bir yer.
 
 **Uzun açıklama (4000):**
 
-“2 kg elma, süt, ekmek” yaz; gerisini uygulama halletsin. Miktarı ayırır, ürünleri reyonlarına dizer, markette sana yalnızca işaretlemek kalır.
+Aklındaki her şeyi listeye dök. Adını yaz, rengini ve türünü seç, başla.
 
-HIZLI LİSTE
-• Virgülle ayırarak birden çok ürünü tek seferde ekle
-• Sık aldıkların öneri olarak hazır bekler
-• Daha önce yazdığın her ürün “Ürünlerim”de durur
+DÖRT TÜR LİSTE
+• Sade liste: maddeler, notlar ve istersen bölümler
+• Yapılacaklar: maddelere tarih ekle, yaklaşan en üstte dursun
+• Alışveriş: miktar, fiyat ve reyonlar
+• Yolculuk: Belgeler, Çanta ve Evden çıkmadan bölümleri hazır gelir
+Türü sonradan değiştirebilirsin; yazdıkların kaybolmaz.
 
-MARKETTE KOLAYLIK
-• Ürünler reyonlarına göre sıralanır
-• Aldığını tek dokunuşla işaretle, kalanı hep üstte gör
+ALIŞVERİŞTE KOLAYLIK
+• “2 kg elma, süt, ekmek” yaz, miktarı uygulama ayırsın
+• Ürünler reyonlarına göre dizilir, sık aldıkların önerilir
+• Fiyat girersen tahmini toplamı kasadan önce görürsün
 • Alışverişi bitir, aldıkların geçmişe kaydolsun
 
-BÜTÇENİ BİL
-• Miktar, birim ve fiyat gir
-• Tahmini toplamı kasaya gitmeden gör
-
-HER İŞ İÇİN AYRI LİSTE
-• Market, pazar, ofis: her listeye ad ve renk ver
-• Listeyi paylaş, kopyala ya da geçmişten yeniden oluştur
+HER GÜN ELİNİN ALTINDA
+• En üstteki listenin maddelerini ana ekrandan işaretle
+• Her listeye ayrı renk ver
+• Listeyi paylaş, kopyala, içinde ara
+• Yanlışlıkla sildiğini geri al
+• Açık ve koyu görünüm
 
 HESAP YOK, REKLAM YOK, İNTERNET YOK
-Uygulama internete bağlanmaz. Listelerin telefonunda saklanır.
+Uygulama internete bağlanmaz. Listelerin telefonunda saklanır. Tarihler yalnızca gösterilir, bildirim gönderilmez.
 
 **Sürüm notu (500):**
 
-Baştan tasarlandı!
+Uygulama artık her türlü liste için ve yeni adı Listelerim!
+• Sade liste, yapılacaklar, alışveriş ve yolculuk
+• Maddelere not ve tarih, listelere bölüm
 • Birden çok liste, her birine ad ve renk
-• “2 kg elma” yaz, miktarı kendisi ayırsın
-• Ürünler reyonlarına göre dizilir
-• Fiyat ve tahmini toplam
-• Alışveriş geçmişi
-• Listeyi paylaşma ve kopyalama
+• Alışverişte miktar, reyon, fiyat ve geçmiş
+• Baştan tasarlanan görünüm
 Kayıtlı ürünlerin ve alınacakların olduğu gibi duruyor.

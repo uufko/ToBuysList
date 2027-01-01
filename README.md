@@ -1,8 +1,8 @@
-# Alışveriş Listesi
+# Listelerim
 
-İnternetsiz çalışan alışveriş listesi (React Native). "2 kg elma, süt" yazınca miktarı ayırır, ürünü reyonuna koyar; birden çok liste, tahmini tutar, geçmiş ve paylaşma.
+İnternetsiz çalışan genel liste uygulaması (React Native). Dört liste türü var: sade liste, yapılacaklar (tarihli), alışveriş ve yolculuk (hazır bölümlü). Alışverişte "2 kg elma, süt" yazınca miktarı ayırır, ürünü reyonuna koyar, tahmini tutarı gösterir ve geçmişi saklar.
 
-![Alışveriş Listesi ekranları](store/gorseller/ozet.png)
+![Listelerim ekranları](store/gorseller/ozet.png)
 
 ## Geliştirme
 
@@ -17,7 +17,7 @@ npm test && npm run lint
 
 ## Yapı
 
-- `src/logic/`: miktar ayrıştırma, reyon tahmini, gruplama ve paylaşım metni (arayüzden bağımsız)
+- `src/logic/`: liste türleri, tarihler, miktar ayrıştırma, reyon tahmini, gruplama ve paylaşım metni (arayüzden bağımsız)
 - `src/store/`: Redux durumu, kalıcı kayıt ve 1.x verisinin taşınması
 - `src/screens/`, `src/ui/`: ekranlar ve ortak bileşenler
 
@@ -39,4 +39,4 @@ cd android && ./gradlew bundleRelease
 
 Bu bilgiler yoksa paket imzasız üretilir. Mağaza metinleri ve beyanlar `store/`, yapılacaklar `docs/BACKLOG.md`, gizlilik politikası `docs/gizlilik.md` içinde.
 
-Simgeler: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Yazı tipi: Android sistem yazı tipi.
+Simgeler: [Lucide](https://lucide.dev) (ISC) ve tasarımdaki çizimler. Yazı tipi: [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) (OFL). Lisanslar `docs/lisanslar` içinde, tasarım tarifi `docs/tasarim/TASARIM.md` dosyasında.

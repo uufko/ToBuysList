@@ -1,6 +1,6 @@
-# Alışveriş Listesi 2.0 backlog
+# Listelerim 2.0 backlog
 
-Amaç: markete girmeden hızlı liste yapmak, markette tek elle işaretlemek.
+Amaç: her türlü listeyi hızlıca yazmak ve tek elle işaretlemek. Alışveriş, türlerden biridir.
 
 | # | İş | Öncelik |
 |---|---|---|
@@ -13,5 +13,8 @@ Amaç: markete girmeden hızlı liste yapmak, markette tek elle işaretlemek.
 | 7 | Miktar, birim, fiyat, tahmini toplam | Yüksek |
 | 8 | Alışverişi bitirme ve geçmiş; geçmişten yeniden liste | Orta |
 | 9 | Metin olarak paylaşma, arama | Orta |
+| 10 | Liste türleri: sade, yapılacaklar, alışveriş, yolculuk; tür değişince bilgi korunur | Yüksek |
+| 11 | Not, tarih ve bölümler; tarihe göre sıralama | Yüksek |
+| 12 | Ana ekranda ilk listeyi büyük gösterme ve "Başa al" | Orta |
 
-Bilerek yapılmayanlar: hesap, bulut eşitleme, barkod. Uygulama internetsiz ve hesapsız kalıyor.
+Bilerek yapılmayanlar: hesap, bulut eşitleme, barkod, tarih bildirimi. Uygulama internetsiz ve hesapsız kalıyor.

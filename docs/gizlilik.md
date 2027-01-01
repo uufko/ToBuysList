@@ -1,12 +1,14 @@
-# Alışveriş Listesi gizlilik politikası
+# Listelerim gizlilik politikası
 
 Yürürlük: 1 Ocak 2027
 
+Listelerim, Google Play'deki `com.tobuyslist` uygulamasıdır.
+
 ## Telefonunda saklananlar
 
-Listelerin, ürünlerin, fiyatların, alışveriş geçmişin ve ayarların telefonunda saklanır. Android yedeklemen açıksa kendi Google hesabına yedeklenebilir.
+Listelerin, maddelerin, notların, tarihlerin, ürün fiyatların, alışveriş geçmişin ve ayarların telefonunda saklanır. Android yedeklemen açıksa kendi Google hesabına yedeklenebilir.
 
-Bu bilgiler bize gönderilmez. Uygulamayı kaldırdığında ya da uygulama verilerini temizlediğinde silinir.
+Bu bilgiler bize gönderilmez. Uygulamayı kaldırdığında ya da uygulama verilerini temizlediğinde telefonundan silinir.
 
 ## İnternet ve reklam
 

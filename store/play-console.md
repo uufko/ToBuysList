@@ -1,4 +1,4 @@
-# Play Console beyanları: Alışveriş Listesi
+# Play Console beyanları: Listelerim
 
 | Alan | Yanıt |
 |---|---|
