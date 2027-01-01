@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yeni liste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;background:none;padding:0;color:inherit;cursor:pointer}
+a{color:#54397A}a:hover{color:#3F2A5C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #1A1C1B; font-family: 'Schibsted Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 40px 12px 0">
+    <a href="ListeAna.dc.html" aria-label="Vazgeç" style="width: 48px; height: 48px; display: grid; place-items: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1A1C1B" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+  </div>
+  <div style="padding: 16px 24px 0">
+    <h1 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: #5F6562">Yeni liste</h1>
+    <input aria-label="Liste adı" value="İzlenecek filmler" style="display: block; width: 100%; box-sizing: border-box; height: 56px; padding: 0; border: 0; background: transparent; outline-offset: 4px; font: 600 34px 'Schibsted Grotesk', sans-serif; letter-spacing: -0.025em; color: {{solid}}">
+  </div>
+  <div role="group" aria-label="Liste rengi" style="display: flex; justify-content: space-between; padding: 16px 19px 0">
+    <sc-for list="{{colors}}" as="c" hint-placeholder-count="6">
+      <button aria-label="{{c.label}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="width: 48px; height: 48px; display: grid; place-items: center"><span style="width: {{c.size}}; height: {{c.size}}; border-radius: 24px; background: {{c.solid}}; box-shadow: {{c.ring}}"></span></button>
+    </sc-for>
+  </div>
+  <h2 style="margin: 28px 24px 10px; font-size: 16px; line-height: 22px; font-weight: 600; color: #5F6562">Nasıl bir liste?</h2>
+  <div role="group" aria-label="Liste türü" style="flex: 1; padding: 0 12px; display: flex; flex-direction: column; gap: 4px">
+    <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+      <button aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="min-height: 70px; padding: 0 16px; border-radius: 22px; background: {{k.bg}}; color: {{k.fg}}; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+        <span style="font-size: 19px; line-height: 25px; font-weight: 600">{{k.label}}</span>
+        <span style="font-size: 15px; line-height: 21px; color: {{k.sub}}">{{k.note}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="padding: 0 24px 36px">
+    <button style="width: 100%; height: 60px; border-radius: 30px; background: #1A1C1B; color: #FFFFFF; font-size: 18px; font-weight: 600">Listeyi oluştur</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { color: 1, kind: 0 };
+  renderVals() {
+    const tones = [
+      ['Mavi', '#1F4F7D', '#E0EBF6', '#183E63'], ['Mor', '#54397A', '#ECE5F5', '#3F2A5C'],
+      ['Yeşil', '#1F5A3A', '#DFEEE4', '#1A4A30'], ['Turuncu', '#8A4B0F', '#FAE8D2', '#653608'],
+      ['Kırmızı', '#A33324', '#FBE4DF', '#7A2115'], ['Pembe', '#84325A', '#F8E3EB', '#642344']
+    ];
+    const t = tones[this.state.color];
+    return {
+      solid: t[1],
+      colors: tones.map((x, i) => {
+        const on = i === this.state.color;
+        return { label: x[0], solid: x[1], on, size: on ? '30px' : '36px', ring: on ? '0 0 0 4px #FFFFFF, 0 0 0 7px ' + x[1] : 'none', pick: () => this.setState({ color: i }) };
+      }),
+      kinds: [
+        ['Sade liste', 'Yalnızca maddeler ve bölümler'],
+        ['Yapılacaklar', 'Maddelere tarih eklenir'],
+        ['Alışveriş', 'Miktar, fiyat ve reyonlar'],
+        ['Yolculuk', 'Hazır bölümlerle başlar']
+      ].map((x, i) => {
+        const on = i === this.state.kind;
+        return { label: x[0], note: x[1], on, bg: on ? t[2] : 'transparent', fg: on ? t[3] : '#1A1C1B', sub: on ? t[3] : '#5F6562', pick: () => this.setState({ kind: i }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

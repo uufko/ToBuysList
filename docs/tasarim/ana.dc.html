@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Listelerim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;background:none;padding:0;color:inherit;cursor:pointer}
+a{color:#1F4F7D}a:hover{color:#183E63}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #1A1C1B; font-family: 'Schibsted Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; padding: 48px 12px 0 24px">
+    <h1 style="margin: 0; flex: 1; font-size: 36px; line-height: 44px; font-weight: 600; letter-spacing: -0.03em">Listelerim</h1>
+    <button aria-label="Geçmiş" style="width: 48px; height: 48px; display: grid; place-items: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6562" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.3l3 1.8"></path></svg>
+    </button>
+    <button aria-label="Ayarlar" style="width: 48px; height: 48px; display: grid; place-items: center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6562" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"></path><circle cx="16" cy="8" r="2.6"></circle><circle cx="8" cy="16" r="2.6"></circle></svg>
+    </button>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 16px 0">
+    <div style="border-radius: 28px; background: #1F4F7D; color: #FFFFFF; padding: 22px 24px 16px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h2 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em">Yapılacaklar</h2>
+        <span style="font-size: 16px; color: #D5E4F2">3 kaldı</span>
+      </div>
+      <div style="padding-top: 10px">
+        <sc-for list="{{today}}" as="i" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 4px; height: 48px">
+            <button role="checkbox" aria-checked="false" aria-label="{{i.label}}" style="width: 44px; height: 44px; margin-left: -9px; display: grid; place-items: center"><span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 2px solid #A9C6E1"></span></button>
+            <span style="flex: 1; font-size: 18px; font-weight: 500">{{i.label}}</span>
+            <span style="font-size: 15px; color: #D5E4F2">{{i.when}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{lists}}" as="l" hint-placeholder-count="4">
+        <button style="height: 150px; box-sizing: border-box; border-radius: 28px; background: {{l.bg}}; color: {{l.fg}}; padding: 20px; text-align: left; display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 22px; line-height: 27px; font-weight: 600; letter-spacing: -0.015em">{{l.label}}</span>
+          <span style="font-size: 16px; line-height: 22px">{{l.status}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding: 0 24px 36px">
+    <a href="ListeYeni.dc.html" style="display: grid; place-items: center; height: 60px; border-radius: 30px; background: #1A1C1B; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none">Yeni liste</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      today: [
+        { label: 'Faturayı öde', when: 'Bugün' },
+        { label: 'Diş randevusu al', when: 'Yarın' },
+        { label: 'Kargoyu iade et', when: '' }
+      ],
+      lists: [
+        { label: 'Market', status: '4 kaldı', bg: '#DFEEE4', fg: '#1A4A30' },
+        { label: 'Tatil hazırlığı', status: '6 kaldı', bg: '#FAE8D2', fg: '#653608' },
+        { label: 'İzlenecek filmler', status: '9 kaldı', bg: '#ECE5F5', fg: '#3F2A5C' },
+        { label: 'Hediye fikirleri', status: '5 kaldı', bg: '#F8E3EB', fg: '#642344' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

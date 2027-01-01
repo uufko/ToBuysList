@@ -4,12 +4,39 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="2.1"
-        android:scaleY="2.1"
-        android:translateX="28.8"
-        android:translateY="28.8">
+        android:scaleX="0.140625"
+        android:scaleY="0.140625"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#1F5A3A"
+            android:fillType="evenOdd"
+            android:pathData="M134,92H378A48,48 0 0 1 426,140V140A48,48 0 0 1 378,188H134A48,48 0 0 1 86,140V140A48,48 0 0 1 134,92Z" />
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M21.63 16.27L17.76 20.17L16.41 18.8L15 20.22L17.75 23L23.03 17.68L21.63 16.27M13 20C13 16.69 15.69 14 19 14C20 14 20.92 14.24 21.74 14.67L22.96 10.29L23 10C23 9.45 22.55 9 22 9H17.42L12.83 2.44C12.65 2.17 12.34 2 12 2S11.36 2.17 11.18 2.43L6.58 9H2C1.45 9 1 9.45 1 10L1.1 10.44L3.71 19.9C4.04 20.55 4.72 21 5.5 21H13.09C13.04 20.67 13 20.34 13 20M12 4.74L15 9H9L12 4.74M10 15C10 13.9 10.9 13 12 13S14 13.9 14 15 13.11 17 12 17 10 16.11 10 15Z" />
+            android:fillType="evenOdd"
+            android:pathData="M104,140A30,30 0 1 0 164,140A30,30 0 1 0 104,140Z" />
+        <path
+            android:strokeColor="#1F5A3A"
+            android:strokeWidth="10"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M121,141L131,151L149,131" />
+        <path
+            android:fillColor="#F2A65A"
+            android:fillType="evenOdd"
+            android:pathData="M134,208H378A48,48 0 0 1 426,256V256A48,48 0 0 1 378,304H134A48,48 0 0 1 86,256V256A48,48 0 0 1 134,208Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M104,256A30,30 0 1 0 164,256A30,30 0 1 0 104,256Z" />
+        <path
+            android:fillColor="#8E74BF"
+            android:fillType="evenOdd"
+            android:pathData="M134,324H378A48,48 0 0 1 426,372V372A48,48 0 0 1 378,420H134A48,48 0 0 1 86,372V372A48,48 0 0 1 134,324Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M104,372A30,30 0 1 0 164,372A30,30 0 1 0 104,372Z" />
     </group>
 </vector>
