@@ -1,4 +1,10 @@
-import {KeyboardAvoidingView, StatusBar, StyleSheet, View} from 'react-native';
+import {
+  KeyboardAvoidingView,
+  StatusBar,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import React from 'react';
 import {useDispatch} from 'react-redux';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -13,6 +19,7 @@ const ToBuyList = () => {
   const dispatch = useDispatch();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const {width, height} = useWindowDimensions();
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -21,6 +28,8 @@ const ToBuyList = () => {
         {
           backgroundColor: theme.container,
           paddingTop: insets.top,
+          paddingLeft: insets.left + 5,
+          paddingRight: insets.right + 5,
         },
       ]}>
       <StatusBar barStyle={theme.barStyle} />
@@ -31,18 +40,22 @@ const ToBuyList = () => {
           onPress={() => dispatch(toggleTheme())}
         />
       </Header>
-      <View style={styles.buy}>
-        <BuyList />
-      </View>
-      <View style={[styles.products, {paddingBottom: insets.bottom}]}>
-        <ProductList />
+      <View style={[styles.lists, width > height && styles.sideBySide]}>
+        <View style={styles.buy}>
+          <BuyList />
+        </View>
+        <View style={[styles.products, {paddingBottom: insets.bottom}]}>
+          <ProductList />
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {flex: 1, paddingHorizontal: 5},
+  container: {flex: 1},
+  lists: {flex: 1},
+  sideBySide: {flexDirection: 'row', columnGap: 5},
   buy: {flex: 5},
   products: {flex: 4},
 });
